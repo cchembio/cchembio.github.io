@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Software developed by the Mata group: PMC, QVib/QVib-Fit, and Atomdroid.">
+  <meta name="description" content="Software developed by the Mata group: GöNEB, QVib/QVib-Fit, and contributions to Molpro.">
   <title>Software — Computerchemie und Biochemie</title>
   <link rel="stylesheet" href="css/style.css?v=3">
 </head>
@@ -34,22 +34,19 @@
     <div class="software-cards">
 
       <div class="software-card">
-        <h3>PMC</h3>
-        <div class="meta">Perturbative QM/MM Monte Carlo Package &mdash; Jonas Feldt</div>
+        <h3>GöNEB</h3>
+        <div class="meta">Nudged Elastic Band Program for Reaction Paths</div>
         <p>
-          A suite of programs for QM/MM simulations of molecules in solution.
-          Employs fast sampling of the solvent space through first-order perturbation theory
-          with hybrid CPU-GPU computation. Interfaces directly with Molpro.
+          A robust Nudged Elastic Band implementation for &ldquo;göneral&rdquo; chemistry,
+          locating minimum energy paths and transition states between reactant and product
+          structures. Written in Python, with interfaces to ORCA, Molpro, Gaussian and
+          tblite for energies and gradients.
         </p>
         <div class="links">
-          <a href="https://bitbucket.org/jonas-feldt/mc-ocl/wiki/Home" target="_blank" rel="noopener">
-            Bitbucket ↗
+          <a href="https://github.com/cchembio/goeneb" target="_blank" rel="noopener">
+            GitHub ↗
           </a>
         </div>
-        <p class="reference">
-          References: <em>Int. J. High Perform. Comput. Appl.</em> 31, 499–516 (2017);
-          <em>J. Chem. Phys.</em> 147, 244105 (2017)
-        </p>
       </div>
 
       <div class="software-card">
@@ -64,21 +61,18 @@
       </div>
 
       <div class="software-card">
-        <h3>Atomdroid</h3>
-        <div class="meta">Mobile Molecular Mechanics Viewer &amp; Builder</div>
+        <h3>Molpro</h3>
+        <div class="meta">Quantum Chemistry Package &mdash; group contributions</div>
         <p>
-          A mobile viewer, builder, and molecular mechanics simulator for Android devices.
-          Features a molecular structure database and optimized visualization for large PDB files.
-          Useful for teaching and quick structural inspection on mobile platforms.
+          The group develops electronic structure methods within the Molpro quantum
+          chemistry package, including the multicomponent NEO methods for treating
+          nuclear quantum effects.
         </p>
         <div class="links">
-          <a href="https://play.google.com/store/apps/details?id=org.atomdroid" target="_blank" rel="noopener">
-            Google Play ↗
+          <a href="https://www.molpro.net/" target="_blank" rel="noopener">
+            molpro.net ↗
           </a>
         </div>
-        <p class="reference">
-          Reference: <em>J. Chem. Inf. Model.</em> 52, 1072–1078 (2012)
-        </p>
       </div>
 
     </div>
