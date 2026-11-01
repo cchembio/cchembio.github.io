@@ -188,6 +188,58 @@ input[type=range]::-moz-range-thumb {
 }
 .btn:hover { border-color: var(--accent); }
 
+/* Segmented toggle buttons (aria-pressed marks the active one) */
+.mode-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.mode-lbl { font-size: 14px; color: var(--muted); flex-shrink: 0; }
+.mode-btns { display: flex; gap: 5px; flex: 1; }
+.mode-btn {
+  flex: 1;
+  min-height: 40px;
+  padding: 6px 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.mode-btn:hover { border-color: var(--accent); color: var(--text); }
+.mode-btn[aria-pressed="true"] { border: 2px solid var(--accent); color: var(--accent); }
+
+input[type=color] {
+  width: 46px;
+  height: 34px;
+  padding: 2px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* Labelled control row: label left, value or control right */
+.ctl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+.ctl-lbl { font-size: 14px; color: var(--muted); }
+.ctl-val {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.note { font-size: 13.5px; color: var(--muted); line-height: 1.5; margin-top: 8px; }
+
 .r-row {
   display: flex;
   justify-content: space-between;

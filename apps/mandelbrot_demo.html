@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Die Mandelbrot-Menge — z ↦ z² + c</title>
+<script>
+  // Apply the saved theme before first paint (light is the default)
+  try { if (localStorage.getItem('math1-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/math1.css">
+<style>
+#view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+  background: var(--bg);
+}
+#fractal {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Selection rectangle: white line with a dark outline, visible on any colour */
+#sel {
+  position: absolute;
+  display: none;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px #000000, inset 0 0 0 1px #000000;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+.overlay {
+  position: absolute;
+  padding: 6px 11px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--muted);
+  pointer-events: none;
+  opacity: 0.94;
+}
+#status { left: 12px; bottom: 12px; }
+#warn {
+  right: 12px; top: 12px;
+  display: none;
+  color: var(--text);
+  border-left: 4px solid #d96800;
+}
+
+h1 .formula { display: block; margin-top: 2px; font-size: 18px; font-weight: 600; }
+
+.preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+/* Colour list: one row per colour, + inserts after it, − removes it */
+#stops { display: flex; flex-direction: column; gap: 6px; }
+.stop-row { display: flex; align-items: center; gap: 8px; }
+.stop-hex {
+  flex: 1;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 14px;
+  color: var(--muted);
+}
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.icon-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.icon-spacer { width: 34px; flex-shrink: 0; }
+
+#ramp {
+  width: 100%;
+  height: 16px;
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  display: block;
+}
+
+.btn-row { display: flex; gap: 6px; margin-top: 10px; }
+.btn-row .btn { min-height: 40px; font-size: 14.5px; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ LEFT PANEL ═══════════════════ -->
+<div id="left">
+
+  <div class="topbar">
+    <a href="../teaching.html" id="back-link">&#8592; Teaching</a>
+    <button class="theme-btn" id="theme-btn" aria-label="Dunkles Design">☾ Dunkel</button>
+  </div>
+
+  <h1>Die Mandelbrot-Menge
+    <span class="formula">z<sub>n+1</sub> = z<sub>n</sub><sup>2</sup> + c,&ensp;z<sub>0</sub> = 0</span></h1>
+
+  <div class="card">
+    <span class="card-label">Beispiele</span>
+    <div class="preset-grid" id="presets"></div>
+  </div>
+
+  <div class="card">
+    <span class="card-label">Iterationen</span>
+    <div class="ctl-row" style="margin-top:0">
+      <span class="ctl-lbl">Maximale Schritte <i>N</i></span>
+      <span class="ctl-val" id="iter-val">300</span>
+    </div>
+    <input type="range" id="iter-sl" min="0" max="1000" step="1" aria-label="Maximale Zahl der Iterationen">
+    <p class="note">Divergenz, sobald |z<sub>n</sub>| &gt; 2. Bleibt |z<sub>n</sub>| bis
+      Schritt <i>N</i> beschränkt, zählt c als Teil der Menge.</p>
+  </div>
+
+  <div class="card">
+    <span class="card-label">Farben nach Divergenz</span>
+    <div id="stops"></div>
+    <canvas id="ramp" width="300" height="16" aria-hidden="true"></canvas>
+    <div class="ctl-row">
+      <span class="ctl-lbl">Farbe der Menge</span>
+      <input type="color" id="inside-col" value="#000000" aria-label="Farbe der Menge">
+    </div>
+    <div class="ctl-row">
+      <span class="ctl-lbl">Wiederholungen</span>
+      <span class="ctl-val" id="reps-val">1</span>
+    </div>
+    <input type="range" id="reps-sl" min="1" max="12" step="1" value="1" aria-label="Wiederholungen des Farbverlaufs">
+    <div class="mode-row">
+      <span class="mode-lbl">Übergang:</span>
+      <div class="mode-btns" role="group" aria-label="Farbübergang">
+        <button class="mode-btn" id="btn-steps" aria-pressed="false">Stufen</button>
+        <button class="mode-btn" id="btn-smooth" aria-pressed="true">Glatt</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="card-label">Ausschnitt</span>
+    <div class="r-row">
+      <span class="r-key">Mitte</span>
+      <span class="r-val" id="r-center">—</span>
+    </div>
+    <div class="r-row">
+      <span class="r-key">Breite</span>
+      <span class="r-val" id="r-width">—</span>
+    </div>
+    <div class="r-row">
+      <span class="r-key">Vergrößerung</span>
+      <span class="r-val" id="r-zoom">—</span>
+    </div>
+    <div class="r-row">
+      <span class="r-key">Zeiger c</span>
+      <span class="r-val" id="r-cursor">—</span>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="back-btn" disabled>↶ Zurück</button>
+      <button class="btn" id="home-btn">Gesamtansicht</button>
+    </div>
+  </div>
+
+  <div class="callout">
+    Für jeden Punkt <em>c</em> der Ebene wird z ↦ z² + c ab z = 0 wiederholt.
+    Bleibt die Folge beschränkt, gehört <em>c</em> zur <em>Mandelbrot-Menge</em>.
+    Sonst gibt die Farbe an, nach wie vielen Schritten |z| die Grenze 2
+    überschreitet. <em>Ziehen</em> im Bild wählt einen Ausschnitt zum
+    Vergrößern. Tiefer im Rand braucht man mehr Iterationen <em>N</em>.
+  </div>
+
+</div>
+
+<!-- ═══════════════════ RIGHT PANEL ═══════════════════ -->
+<div id="right">
+  <div id="view">
+    <canvas id="fractal"></canvas>
+    <div id="sel"></div>
+    <div class="overlay" id="status">Ziehen: Ausschnitt wählen</div>
+    <div class="overlay" id="warn">Grenze der Rechengenauigkeit erreicht — weiter vergrößern ist nicht möglich.</div>
+  </div>
+</div>
+
+<!-- Escape-time iteration, run in a pool of Web Workers -->
+<script type="text/js-worker" id="worker-src">
+self.onmessage = e => {
+  const { job, row0, rows, W, x0, y0, dx, maxIter, eps, scale } = e.data;
+  const n = rows * W;
+  const esc = new Float32Array(n);   // step at which |z| > 2; -1 = inside
+  const smo = new Float32Array(n);   // continuous ("smooth") escape value
+  let k = 0;
+  for (let j = 0; j < rows; j++) {
+    const cy = y0 - (row0 + j + 0.5) * dx;
+    for (let i = 0; i < W; i++, k++) {
+      const cx = x0 + (i + 0.5) * dx;
+      // Main cardioid and period-2 bulb are inside: skip the iteration
+      const xq = cx - 0.25, q = xq * xq + cy * cy;
+      if (q * (q + xq) <= 0.25 * cy * cy || (cx + 1) * (cx + 1) + cy * cy <= 0.0625) {
+        esc[k] = -1; continue;
+      }
+      let zx = 0, zy = 0, x2 = 0, y2 = 0, it = 0;
+      let px = 0, py = 0, lap = 0, span = 8;   // cycle detection
+      let inside = false;
+      while (it < maxIter) {
+        zy = 2 * zx * zy + cy;
+        zx = x2 - y2 + cx;
+        x2 = zx * zx; y2 = zy * zy;
+        it++;
+        if (x2 + y2 > 4) break;
+        if (Math.abs(zx - px) < eps && Math.abs(zy - py) < eps) { inside = true; break; }
+        if (++lap === span) { lap = 0; span *= 2; px = zx; py = zy; }
+      }
+      if (inside || x2 + y2 <= 4) { esc[k] = -1; continue; }
+      esc[k] = it;
+      // A few extra steps make |z| large, so the smooth value is accurate
+      for (let s = 0; s < 3; s++) {
+        zy = 2 * zx * zy + cy; zx = x2 - y2 + cx;
+        x2 = zx * zx; y2 = zy * zy;
+      }
+      smo[k] = it + 1 - Math.log2(0.5 * Math.log(x2 + y2));
+    }
+  }
+  self.postMessage({ job, scale, row0, rows, esc, smo }, [esc.buffer, smo.buffer]);
+};
+</script>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+// ── Presets: view (centre, minimum width/height), iterations, colours ──
+const HOME = { cx: -0.65, cy: 0, w: 3.2, h: 2.5 };
+const PRESETS = [
+  { name: 'Gesamtansicht',   ...HOME, iter: 200,
+    stops: ['#ffffff', '#000000'], reps: 1 },
+  { name: 'Seepferdchen-Tal', cx: -0.7453, cy: 0.1127, w: 0.0065, h: 0.0065, iter: 600,
+    stops: ['#000764', '#206bcb', '#edffff', '#ffaa00', '#000200'], reps: 3 },
+  { name: 'Elefanten-Tal',   cx: 0.2925, cy: 0.0150, w: 0.02, h: 0.015, iter: 500,
+    stops: ['#fff6e0', '#1b1f4a', '#e0a030', '#7a1010'], reps: 2 },
+  { name: 'Dreiarmiger Stern', cx: -0.1011, cy: 0.9563, w: 0.02, h: 0.015, iter: 800,
+    stops: ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'], reps: 2 },
+  { name: 'Mini-Mandelbrot', cx: -1.7685, cy: 0, w: 0.045, h: 0.034, iter: 500,
+    stops: ['#ffffff', '#ffd060', '#e03000', '#400000'], reps: 2 },
+  { name: 'Doppelspiralen',  cx: -0.761574, cy: -0.0847596, w: 0.00006, h: 0.000045, iter: 2500,
+    stops: ['#001020', '#e8fbff', '#2f7fb0', '#003f5c'], reps: 4 },
+  { name: 'Dendrit bei c = i', cx: 0, cy: 1, w: 0.12, h: 0.12, iter: 400,
+    stops: ['#ffffff', '#3a1060', '#ff7ab0'], reps: 1 },
+];
+
+// ── State ──────────────────────────────────────────────────────────
+let view = { cx: HOME.cx, cy: HOME.cy, w: HOME.w };   // w = width in the complex plane
+const history = [];
+let maxIter = 200;
+let stops = ['#ffffff', '#000000'];
+let insideCol = '#000000';
+let reps = 1;
+let smooth = true;
+
+// ── Theme ──────────────────────────────────────────────────────────
+function setTheme(dark) {
+  if (dark) document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem('math1-theme', dark ? 'dark' : 'light'); } catch (e) {}
+  $('theme-btn').textContent = dark ? '☀ Hell' : '☾ Dunkel';
+  $('theme-btn').setAttribute('aria-label', dark ? 'Helles Design' : 'Dunkles Design');
+}
+$('theme-btn').addEventListener('click', () =>
+  setTheme(document.documentElement.dataset.theme !== 'dark'));
+setTheme(document.documentElement.dataset.theme === 'dark');
+
+// ── Colour lookup table ────────────────────────────────────────────
+const LUT_N = 1024;
+const LUT = new Uint32Array(LUT_N);
+let insidePx = 0;
+const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgbHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+const packRGB = ([r, g, b]) => (255 << 24 | b << 16 | g << 8 | r) >>> 0;   // little-endian RGBA
+
+function buildLUT() {
+  const cols = stops.map(hexRGB);
+  const segs = cols.length - 1;
+  for (let i = 0; i < LUT_N; i++) {
+    const t = i / (LUT_N - 1) * segs;
+    const s = Math.min(segs - 1, Math.floor(t)), f = t - s;
+    const a = cols[s], b = cols[s + 1];
+    LUT[i] = packRGB([0, 1, 2].map(k => a[k] + (b[k] - a[k]) * f));
+  }
+  insidePx = packRGB(hexRGB(insideCol));
+  // Ramp preview in the sidebar
+  const rc = $('ramp'), rx = rc.getContext('2d');
+  const grad = rx.createLinearGradient(0, 0, rc.width, 0);
+  stops.forEach((c, i) => grad.addColorStop(i / segs, c));
+  rx.fillStyle = grad;
+  rx.fillRect(0, 0, rc.width, rc.height);
+}
+
+// ── Colour list editor ─────────────────────────────────────────────
+const MAX_STOPS = 10;
+function renderStops() {
+  const box = $('stops');
+  box.textContent = '';
+  stops.forEach((c, i) => {
+    const row = document.createElement('div');
+    row.className = 'stop-row';
+
+    const inp = document.createElement('input');
+    inp.type = 'color'; inp.value = c;
+    inp.setAttribute('aria-label', `Farbe ${i + 1}`);
+    const hex = document.createElement('span');
+    hex.className = 'stop-hex'; hex.textContent = c;
+    inp.addEventListener('input', () => {
+      stops[i] = inp.value; hex.textContent = inp.value; recolour();
+    });
+
+    const plus = document.createElement('button');
+    plus.className = 'icon-btn'; plus.textContent = '+';
+    plus.title = 'Farbe danach einfügen';
+    plus.setAttribute('aria-label', `Farbe nach Farbe ${i + 1} einfügen`);
+    plus.disabled = stops.length >= MAX_STOPS;
+    plus.addEventListener('click', () => {
+      // New colour halfway between this one and the next (or the first)
+      const a = hexRGB(stops[i]), b = hexRGB(stops[(i + 1) % stops.length]);
+      stops.splice(i + 1, 0, rgbHex(a.map((v, k) => (v + b[k]) / 2)));
+      renderStops(); recolour();
+    });
+
+    row.append(inp, hex, plus);
+    // The first two colours are always there: no − for them
+    if (i >= 2) {
+      const minus = document.createElement('button');
+      minus.className = 'icon-btn'; minus.textContent = '−';
+      minus.title = 'Farbe entfernen';
+      minus.setAttribute('aria-label', `Farbe ${i + 1} entfernen`);
+      minus.addEventListener('click', () => { stops.splice(i, 1); renderStops(); recolour(); });
+      row.append(minus);
+    } else {
+      const sp = document.createElement('span');
+      sp.className = 'icon-spacer';
+      row.append(sp);
+    }
+    box.append(row);
+  });
+}
+
+// ── Worker pool ────────────────────────────────────────────────────
+const NW = Math.max(2, Math.min(navigator.hardwareConcurrency || 4, 12));
+const workerURL = URL.createObjectURL(new Blob([$('worker-src').textContent], { type: 'text/javascript' }));
+const idle = [];
+for (let i = 0; i < NW; i++) {
+  const w = new Worker(workerURL);
+  w.onmessage = e => onResult(w, e.data);
+  idle.push(w);
+}
+let queue = [];
+function pump() {
+  while (idle.length && queue.length) idle.pop().postMessage(queue.shift());
+}
+
+// ── Rendering: a coarse preview pass, then the full-resolution pass ──
+const canvas = $('fractal');
+const ctx = canvas.getContext('2d');
+const PREVIEW = 4;          // preview pass computes every 4th pixel
+let job = 0;
+let W = 0, H = 0;           // canvas size in device pixels
+let cssW = 0, cssH = 0;
+let prev = null, full = null;   // passes: { W, H, esc, smo, rowsDone, rowDone }
+let range = { esc: [0, 1], smo: [0, 1] };
+let img = null, img32 = null;
+let tStart = 0;
+let renderTimer = null;
+
+function geometry() {
+  const dx = view.w / W;
+  return { dx, x0: view.cx - view.w / 2, y0: view.cy + dx * H / 2 };
+}
+
+function newPass(scale) {
+  const pw = Math.ceil(W / scale), ph = Math.ceil(H / scale);
+  const p = { scale, W: pw, H: ph, esc: new Float32Array(pw * ph), smo: new Float32Array(pw * ph),
+              rowsDone: 0, rowDone: new Uint8Array(ph) };
+  const { dx, x0, y0 } = geometry();
+  const pdx = dx * scale;
+  const eps = Math.min(1e-13, pdx * 1e-3);
+  const chunk = Math.max(1, Math.round(6000 / pw));
+  for (let r = 0; r < ph; r += chunk)
+    queue.push({ job, row0: r, rows: Math.min(chunk, ph - r), W: pw, x0, y0, dx: pdx, maxIter, eps, scale });
+  return p;
+}
+
+function render() {
+  clearTimeout(renderTimer);
+  job++;
+  queue = [];
+  const s = Math.min(window.devicePixelRatio || 1, 2);
+  cssW = $('view').clientWidth; cssH = $('view').clientHeight;
+  if (!cssW || !cssH) return;
+  // Cap the pixel count so a frame stays responsive on big screens
+  const k = Math.min(s, Math.sqrt(3.2e6 / (cssW * cssH)));
+  W = Math.round(cssW * k); H = Math.round(cssH * k);
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  img = ctx.createImageData(W, H);
+  img32 = new Uint32Array(img.data.buffer);
+  full = null;
+  tStart = performance.now();
+  prev = newPass(PREVIEW);
+  pump();
+  updateReadout();
+  $('status').textContent = 'Berechne …';
+}
+function renderSoon(ms = 120) { clearTimeout(renderTimer); renderTimer = setTimeout(render, ms); }
+
+function onResult(w, d) {
+  idle.push(w);
+  if (d.job === job) {
+    const p = d.scale === PREVIEW ? prev : full;
+    p.esc.set(d.esc, d.row0 * p.W);
+    p.smo.set(d.smo, d.row0 * p.W);
+    for (let r = d.row0; r < d.row0 + d.rows; r++) p.rowDone[r] = 1;
+    p.rowsDone += d.rows;
+    if (p === prev) {
+      if (p.rowsDone === p.H) {
+        // The preview sets the colour range for this view, then the full pass starts
+        range = { esc: valueRange(p.esc, p.esc), smo: valueRange(p.esc, p.smo) };
+        paintPreview();
+        full = newPass(1);
+      }
+    } else {
+      paintRows(d.row0, d.rows);
+      const pct = Math.round(100 * p.rowsDone / p.H);
+      if (p.rowsDone === p.H) {
+        $('status').textContent = `Fertig in ${((performance.now() - tStart) / 1000).toFixed(2)} s · Ziehen: Ausschnitt wählen`;
+      } else {
+        $('status').textContent = `Berechne … ${pct} %`;
+      }
+    }
+  }
+  pump();
+}
+
+function valueRange(esc, vals) {
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < esc.length; i++) {
+    if (esc[i] < 0) continue;
+    const v = vals[i];
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  return lo < hi ? [lo, hi] : [0, 1];
+}
+
+// Escape value → colour. Log scaling spreads the many low counts and the
+// few high counts near the boundary; repetitions run the ramp back and forth.
+function colourOf(e, s) {
+  if (e < 0) return insidePx;
+  const [lo, hi] = smooth ? range.smo : range.esc;
+  const v = smooth ? s : e;
+  let u = Math.log1p(Math.max(0, v - lo)) / Math.log1p(hi - lo);
+  if (u > 1) u = 1;
+  let t = (u * reps) % 2;
+  if (t > 1) t = 2 - t;
+  return LUT[Math.round(t * (LUT_N - 1))];
+}
+
+const off = document.createElement('canvas');
+function paintPreview() {
+  const p = prev;
+  off.width = p.W; off.height = p.H;
+  const octx = off.getContext('2d');
+  const oimg = octx.createImageData(p.W, p.H);
+  const o32 = new Uint32Array(oimg.data.buffer);
+  for (let i = 0; i < o32.length; i++) o32[i] = colourOf(p.esc[i], p.smo[i]);
+  octx.putImageData(oimg, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(off, 0, 0, p.W, p.H, 0, 0, p.W * p.scale, p.H * p.scale);
+}
+
+function paintRows(row0, rows) {
+  const a = row0 * W, b = (row0 + rows) * W;
+  for (let i = a; i < b; i++) img32[i] = colourOf(full.esc[i], full.smo[i]);
+  ctx.putImageData(img, 0, 0, 0, row0, W, rows);
+}
+
+// Colours changed: repaint from the stored values, no new iteration
+function recolour() {
+  buildLUT();
+  if (!prev || prev.rowsDone < prev.H) return;
+  paintPreview();
+  if (!full) return;
+  let r = 0;
+  while (r < full.H) {
+    if (!full.rowDone[r]) { r++; continue; }
+    let e = r;
+    while (e < full.H && full.rowDone[e]) e++;
+    paintRows(r, e - r);
+    r = e;
+  }
+}
+
+// ── Readout ─────────────────────────────────────────────────────────
+function fmtNum(v, digits) {
+  const s = Math.abs(v) < 0.5 * 10 ** -digits ? (0).toFixed(digits) : v.toFixed(digits);
+  return s.replace('-', '−');
+}
+function fmtC(re, im, digits) {
+  return `${fmtNum(re, digits)} ${im < 0 ? '−' : '+'} ${fmtNum(Math.abs(im), digits)}i`;
+}
+function fmtSci(v) {
+  if (v >= 0.01 && v < 1e4) return v.toPrecision(3);
+  const e = Math.floor(Math.log10(v));
+  return `${(v / 10 ** e).toFixed(2)}·10${String(e).replace('-', '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d])}`;
+}
+// Enough digits to tell neighbouring pixels apart
+const digitsFor = () => Math.min(15, Math.max(3, Math.ceil(-Math.log10(view.w / (cssW || 1000))) + 1));
+
+function updateReadout() {
+  const d = digitsFor();
+  $('r-center').textContent = fmtC(view.cx, view.cy, d);
+  $('r-width').textContent  = fmtSci(view.w);
+  const z = HOME.w / view.w;
+  $('r-zoom').textContent   = z < 1000 ? `×${z.toFixed(z < 10 ? 1 : 0)}` : `×${fmtSci(z)}`;
+  $('back-btn').disabled = history.length === 0;
+}
+
+// ── View changes ────────────────────────────────────────────────────
+// Width needed to show a w × h box whole in the current window shape
+function fitWidth(w, h) { return Math.max(w, h * cssW / cssH); }
+
+// Below this pixel spacing, double precision cannot separate neighbouring pixels
+const minWidth = (cx, cy) => 4e-15 * Math.max(1, Math.abs(cx), Math.abs(cy)) * (cssW || 1000);
+
+function goTo(v, remember = true) {
+  if (remember) history.push({ ...view });
+  const lim = minWidth(v.cx, v.cy);
+  $('warn').style.display = v.w < lim ? 'block' : 'none';
+  view = { cx: v.cx, cy: v.cy, w: Math.max(v.w, lim) };
+  markPreset(null);
+  render();
+}
+
+function applyPreset(p, i) {
+  maxIter = p.iter; syncIter();
+  stops = [...p.stops]; reps = p.reps;
+  $('reps-sl').value = reps; $('reps-val').textContent = reps;
+  renderStops(); buildLUT();
+  goTo({ cx: p.cx, cy: p.cy, w: fitWidth(p.w, p.h) });
+  markPreset(i);
+}
+function markPreset(i) {
+  document.querySelectorAll('#presets .mode-btn').forEach((b, k) =>
+    b.setAttribute('aria-pressed', k === i ? 'true' : 'false'));
+}
+
+PRESETS.forEach((p, i) => {
+  const b = document.createElement('button');
+  b.className = 'mode-btn'; b.textContent = p.name;
+  b.setAttribute('aria-pressed', 'false');
+  b.addEventListener('click', () => applyPreset(p, i));
+  $('presets').append(b);
+});
+
+$('back-btn').addEventListener('click', () => {
+  if (!history.length) return;
+  goTo(history.pop(), false);
+});
+$('home-btn').addEventListener('click', () =>
+  goTo({ cx: HOME.cx, cy: HOME.cy, w: fitWidth(HOME.w, HOME.h) }));
+
+// ── Iterations (log-scale slider, 20 … 10 000) ────────────────────
+const IT_MIN = 20, IT_MAX = 10000;
+const sliderToIter = s => Math.round(IT_MIN * (IT_MAX / IT_MIN) ** (s / 1000));
+const iterToSlider = n => Math.round(1000 * Math.log(n / IT_MIN) / Math.log(IT_MAX / IT_MIN));
+function syncIter() {
+  $('iter-sl').value = iterToSlider(maxIter);
+  $('iter-val').textContent = maxIter.toLocaleString('de-DE');
+}
+$('iter-sl').addEventListener('input', e => {
+  maxIter = sliderToIter(+e.target.value);
+  $('iter-val').textContent = maxIter.toLocaleString('de-DE');
+  renderSoon();
+});
+
+// ── Colour controls ─────────────────────────────────────────────────
+$('inside-col').addEventListener('input', e => { insideCol = e.target.value; recolour(); });
+$('reps-sl').addEventListener('input', e => {
+  reps = +e.target.value; $('reps-val').textContent = reps; recolour();
+});
+function setSmooth(on) {
+  smooth = on;
+  $('btn-smooth').setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('btn-steps').setAttribute('aria-pressed', on ? 'false' : 'true');
+  recolour();
+}
+$('btn-smooth').addEventListener('click', () => setSmooth(true));
+$('btn-steps').addEventListener('click', () => setSmooth(false));
+
+// ── Drag a selection rectangle (window proportions) to zoom in ─────
+const sel = $('sel');
+let drag = null;
+
+function toC(px, py) {
+  const h = view.w * cssH / cssW;
+  return [view.cx + (px / cssW - 0.5) * view.w, view.cy - (py / cssH - 0.5) * h];
+}
+function localXY(e) {
+  const r = $('view').getBoundingClientRect();
+  return [e.clientX - r.left, e.clientY - r.top];
+}
+
+$('view').addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  const [x, y] = localXY(e);
+  drag = { x, y, rect: null };
+  $('view').setPointerCapture(e.pointerId);
+});
+
+$('view').addEventListener('pointermove', e => {
+  const [x, y] = localXY(e);
+  const [re, im] = toC(x, y);
+  $('r-cursor').textContent = fmtC(re, im, digitsFor());
+  if (!drag) return;
+  // Size follows the drag; the rectangle keeps the window's aspect ratio
+  const aspect = cssW / cssH;
+  const dx = x - drag.x, dy = y - drag.y;
+  const rw = Math.max(Math.abs(dx), Math.abs(dy) * aspect), rh = rw / aspect;
+  const left = dx < 0 ? drag.x - rw : drag.x;
+  const top  = dy < 0 ? drag.y - rh : drag.y;
+  drag.rect = { left, top, rw, rh };
+  Object.assign(sel.style, { display: 'block', left: left + 'px', top: top + 'px', width: rw + 'px', height: rh + 'px' });
+});
+
+function endDrag(apply) {
+  if (!drag) return;
+  const r = drag.rect;
+  drag = null;
+  sel.style.display = 'none';
+  if (!apply || !r || r.rw < 8) return;
+  const [cx, cy] = toC(r.left + r.rw / 2, r.top + r.rh / 2);
+  goTo({ cx, cy, w: view.w * r.rw / cssW });
+}
+$('view').addEventListener('pointerup', () => endDrag(true));
+$('view').addEventListener('pointercancel', () => endDrag(false));
+$('view').addEventListener('pointerleave', () => { if (!drag) $('r-cursor').textContent = '—'; });
+window.addEventListener('keydown', e => { if (e.key === 'Escape') endDrag(false); });
+
+// ── Start ───────────────────────────────────────────────────────────
+syncIter();
+renderStops();
+buildLUT();
+let started = false;
+new ResizeObserver(() => {
+  if (!started) {
+    started = true;
+    cssW = $('view').clientWidth; cssH = $('view').clientHeight;
+    applyPreset(PRESETS[0], 0);
+    history.length = 0; updateReadout();
+  } else {
+    renderSoon(150);
+  }
+}).observe($('view'));
+</script>
+</body>
+</html>
