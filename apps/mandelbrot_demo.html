@@ -19,6 +19,7 @@
   touch-action: none;
   background: var(--bg);
 }
+#view.panning { cursor: grabbing; }
 #fractal {
   position: absolute;
   inset: 0;
@@ -179,7 +180,7 @@ h1 .formula { display: block; margin-top: 2px; font-size: 18px; font-weight: 600
     Bleibt die Folge beschränkt, gehört <em>c</em> zur <em>Mandelbrot-Menge</em>.
     Sonst gibt die Farbe an, nach wie vielen Schritten |z| die Grenze 2
     überschreitet. <em>Ziehen</em> im Bild wählt einen Ausschnitt zum
-    Vergrößern, das <em>Mausrad</em> zoomt um den Zeiger. Tiefer im Rand braucht man mehr Iterationen <em>N</em>.
+    Vergrößern, das <em>Mausrad</em> zoomt um den Zeiger, mit gedrückter <em>mittlerer Maustaste</em> verschiebt man das Bild. Tiefer im Rand braucht man mehr Iterationen <em>N</em>.
   </div>
 
 </div>
@@ -189,7 +190,7 @@ h1 .formula { display: block; margin-top: 2px; font-size: 18px; font-weight: 600
   <div id="view">
     <canvas id="fractal"></canvas>
     <div id="sel"></div>
-    <div class="overlay" id="status">Ziehen: Ausschnitt wählen · Mausrad: zoomen</div>
+    <div class="overlay" id="status">Ziehen: Ausschnitt · Mausrad: zoomen · Mittlere Taste: verschieben</div>
     <div class="overlay" id="warn">Grenze der Rechengenauigkeit erreicht — weiter vergrößern ist nicht möglich.</div>
   </div>
 </div>
@@ -402,7 +403,7 @@ function newPass(scale) {
 
 function render() {
   clearTimeout(renderTimer);
-  if (wheel) return;   // a wheel gesture is running; it renders when it ends
+  if (gesture) return;   // a wheel/pan gesture is running; it renders when it ends
   job++;
   queue = [];
   const s = Math.min(window.devicePixelRatio || 1, 2);
@@ -442,7 +443,7 @@ function onResult(w, d) {
       paintRows(d.row0, d.rows);
       const pct = Math.round(100 * p.rowsDone / p.H);
       if (p.rowsDone === p.H) {
-        $('status').textContent = `Fertig in ${((performance.now() - tStart) / 1000).toFixed(2)} s · Ziehen: Ausschnitt · Mausrad: zoomen`;
+        $('status').textContent = `Fertig in ${((performance.now() - tStart) / 1000).toFixed(2)} s · Ziehen: Ausschnitt · Mausrad: zoomen · Mittlere Taste: verschieben`;
       } else {
         $('status').textContent = `Berechne … ${pct} %`;
       }
@@ -497,7 +498,7 @@ function paintRows(row0, rows) {
 // Colours changed: repaint from the stored values, no new iteration
 function recolour() {
   buildLUT();
-  if (wheel || !prev || prev.rowsDone < prev.H) return;
+  if (gesture || !prev || prev.rowsDone < prev.H) return;
   paintPreview();
   if (!full) return;
   let r = 0;
@@ -656,18 +657,39 @@ $('view').addEventListener('pointercancel', () => endDrag(false));
 $('view').addEventListener('pointerleave', () => { if (!drag) $('r-cursor').textContent = '—'; });
 window.addEventListener('keydown', e => { if (e.key === 'Escape') endDrag(false); });
 
-// ── Mouse-wheel zoom about the cursor ───────────────────────────────
-// Recomputing on every wheel step would flood the workers with work
-// that is thrown away a moment later. Instead, while the wheel turns,
-// the last finished image is stretched to the new view (one drawImage
-// per step), and the real render starts once the wheel has been still
-// for WHEEL_IDLE ms. Each wheel gesture is one entry in the history.
+// ── Continuous gestures: wheel zoom and middle-button pan ───────────
+// Recomputing on every wheel step or mouse move would flood the workers
+// with work that is thrown away a moment later. Instead, during a
+// gesture the last finished image is moved/stretched to the new view
+// (one drawImage per step), and the real render starts when the gesture
+// ends: on release for a pan, after WHEEL_IDLE ms without input for the
+// wheel. Each gesture is one entry in the history.
 const WHEEL_IDLE = 250;
 const MAX_WIDTH = 12;
-let wheel = null;   // { snap, v0, timer } while a wheel gesture is running
+const MAX_CENTRE = 3;   // keep the centre near the set when panning
+let gesture = null;     // { snap, v0, timer } while a gesture is running
+let pan = null;         // { x, y, cx, cy } while the middle button is held
 
-function drawWheelPreview() {
-  const { snap, v0 } = wheel;
+function beginGesture() {
+  if (gesture) return;
+  if (drag) endDrag(false);
+  history.push({ ...view });
+  markPreset(null);
+  job++; queue = [];                            // drop work for the old view
+  const snap = document.createElement('canvas');
+  snap.width = W; snap.height = H;
+  snap.getContext('2d').drawImage(canvas, 0, 0);
+  gesture = { snap, v0: { ...view }, timer: null };
+}
+function endGesture() {
+  if (!gesture || pan) return;                  // a held pan ends the gesture itself
+  clearTimeout(gesture.timer);
+  gesture = null;
+  render();
+}
+
+function drawGesturePreview() {
+  const { snap, v0 } = gesture;
   const s = W / v0.w;                           // snapshot pixels per complex unit
   const sx = (view.cx - view.w / 2 - (v0.cx - v0.w / 2)) * s;
   const sy = (v0.cy + v0.w * H / W / 2 - (view.cy + view.w * H / W / 2)) * s;
@@ -683,16 +705,7 @@ function drawWheelPreview() {
 $('view').addEventListener('wheel', e => {
   e.preventDefault();
   if (!cssW || !W) return;
-  if (drag) endDrag(false);
-  if (!wheel) {
-    history.push({ ...view });
-    markPreset(null);
-    job++; queue = [];                          // drop work for the old view
-    const snap = document.createElement('canvas');
-    snap.width = W; snap.height = H;
-    snap.getContext('2d').drawImage(canvas, 0, 0);
-    wheel = { snap, v0: { ...view }, timer: null };
-  }
+  beginGesture();
   const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? cssH : 1);
   const [x, y] = localXY(e);
   const [re, im] = toC(x, y);
@@ -701,12 +714,43 @@ $('view').addEventListener('wheel', e => {
   // The point under the cursor stays where it is
   view = { cx: re + (view.cx - re) * k, cy: im + (view.cy - im) * k, w };
   $('warn').style.display = w <= minWidth(re, im) ? 'block' : 'none';
-  drawWheelPreview();
+  if (pan) Object.assign(pan, { x, y, cx: view.cx, cy: view.cy });   // keep panning from here
+  drawGesturePreview();
   updateReadout();
   $('status').textContent = 'Zoomen …';
-  clearTimeout(wheel.timer);
-  wheel.timer = setTimeout(() => { wheel = null; render(); }, WHEEL_IDLE);
+  clearTimeout(gesture.timer);
+  gesture.timer = setTimeout(endGesture, WHEEL_IDLE);
 }, { passive: false });
+
+// Middle button: drag the picture without zooming
+$('view').addEventListener('pointerdown', e => {
+  if (e.button !== 1 || !cssW || !W) return;
+  e.preventDefault();                           // no autoscroll / paste
+  beginGesture();
+  const [x, y] = localXY(e);
+  pan = { x, y, cx: view.cx, cy: view.cy };
+  $('view').classList.add('panning');
+  $('status').textContent = 'Verschieben …';
+  $('view').setPointerCapture(e.pointerId);
+});
+$('view').addEventListener('pointermove', e => {
+  if (!pan) return;
+  const [x, y] = localXY(e);
+  const s = view.w / cssW;                      // complex units per CSS pixel
+  const clamp = v => Math.max(-MAX_CENTRE, Math.min(MAX_CENTRE, v));
+  view = { cx: clamp(pan.cx - (x - pan.x) * s), cy: clamp(pan.cy + (y - pan.y) * s), w: view.w };
+  drawGesturePreview();
+  updateReadout();
+});
+function endPan() {
+  if (!pan) return;
+  pan = null;
+  $('view').classList.remove('panning');
+  endGesture();
+}
+$('view').addEventListener('pointerup', e => { if (e.button === 1) endPan(); });
+$('view').addEventListener('pointercancel', endPan);
+$('view').addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
 
 // ── Start ───────────────────────────────────────────────────────────
 syncIter();
