@@ -94,15 +94,6 @@ h1 .formula { display: block; margin-top: 2px; font-size: 18px; font-weight: 600
 .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 .icon-spacer { width: 34px; flex-shrink: 0; }
 
-#ramp {
-  width: 100%;
-  height: 16px;
-  margin-top: 10px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  display: block;
-}
-
 .btn-row { display: flex; gap: 6px; margin-top: 10px; }
 .btn-row .btn { min-height: 40px; font-size: 14.5px; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -140,7 +131,6 @@ h1 .formula { display: block; margin-top: 2px; font-size: 18px; font-weight: 600
   <div class="card">
     <span class="card-label">Farben nach Divergenz</span>
     <div id="stops"></div>
-    <canvas id="ramp" width="300" height="16" aria-hidden="true"></canvas>
     <div class="ctl-row">
       <span class="ctl-lbl">Farbe der Menge</span>
       <input type="color" id="inside-col" value="#000000" aria-label="Farbe der Menge">
@@ -314,12 +304,6 @@ function buildLUT() {
     LUT[i] = packRGB([0, 1, 2].map(k => a[k] + (b[k] - a[k]) * f));
   }
   insidePx = packRGB(hexRGB(insideCol));
-  // Ramp preview in the sidebar
-  const rc = $('ramp'), rx = rc.getContext('2d');
-  const grad = rx.createLinearGradient(0, 0, rc.width, 0);
-  stops.forEach((c, i) => grad.addColorStop(i / segs, c));
-  rx.fillStyle = grad;
-  rx.fillRect(0, 0, rc.width, rc.height);
 }
 
 // ── Colour list editor ─────────────────────────────────────────────
