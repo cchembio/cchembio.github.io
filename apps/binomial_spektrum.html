@@ -521,7 +521,7 @@ function drawL2(colW, G) {
   $('l2').innerHTML = rows.map(([t, s, cls, f]) =>
     `<div class="lab"><b>${t}</b>${s}</div>` +
     M.ks.map(k => `<div class="cell ${cls}" data-k="${k}" style="font-size:${fs}px` +
-      (cls === 'wt' || cls === 'int' ? (twoLines ? ';height:3em' : ';height:1.9em;white-space:nowrap') : '') +
+      (cls === 'wt' || cls === 'int' ? (twoLines ? ';min-height:3em' : ';min-height:1.9em;white-space:nowrap') : '') +
       `"><span>${f(k)}</span></div>`).join('')
   ).join('');
 }
