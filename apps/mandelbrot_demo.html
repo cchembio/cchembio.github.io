@@ -10,10 +10,18 @@
 </script>
 <link rel="stylesheet" href="../css/math1.css">
 <style>
+/* Plot area: Im axis left, Re axis below, colour scale at the bottom */
+#right {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 54px 66px;
+  padding: 14px 22px 6px 0;
+}
+#yaxis, #xaxis, #cscale { width: 100%; height: 100%; display: block; }
 #view {
   position: relative;
-  flex: 1;
   min-height: 0;
+  min-width: 0;
   overflow: hidden;
   cursor: crosshair;
   touch-action: none;
@@ -187,12 +195,17 @@ h1 .formula { display: block; margin-top: 2px; font-size: 18px; font-weight: 600
 
 <!-- ═══════════════════ RIGHT PANEL ═══════════════════ -->
 <div id="right">
+  <canvas id="yaxis" aria-hidden="true"></canvas>
   <div id="view">
     <canvas id="fractal"></canvas>
     <div id="sel"></div>
     <div class="overlay" id="status">Ziehen: Ausschnitt · Mausrad: zoomen · Mittlere Taste oder Shift+Ziehen: verschieben</div>
     <div class="overlay" id="warn">Grenze der Rechengenauigkeit erreicht — weiter vergrößern ist nicht möglich.</div>
   </div>
+  <div></div>
+  <canvas id="xaxis" aria-hidden="true"></canvas>
+  <div></div>
+  <canvas id="cscale" role="img" aria-label="Farbskala: Farbe gegen Zahl der Schritte bis zur Divergenz"></canvas>
 </div>
 
 <!-- Escape-time iteration, run in a pool of Web Workers -->
@@ -231,7 +244,8 @@ self.onmessage = e => {
         zy = 2 * zx * zy + cy; zx = x2 - y2 + cx;
         x2 = zx * zx; y2 = zy * zy;
       }
-      smo[k] = it + 1 - Math.log2(0.5 * Math.log(x2 + y2));
+      // Continuous step count in [n, n+1): after 3 more squarings ln|z| has grown ~8×
+      smo[k] = it + 1 - Math.log2(0.5 * Math.log(x2 + y2) / (8 * Math.LN2));
     }
   }
   self.postMessage({ job, scale, row0, rows, esc, smo }, [esc.buffer, smo.buffer]);
@@ -437,6 +451,7 @@ function onResult(w, d) {
         // The preview sets the colour range for this view, then the full pass starts
         range = { esc: valueRange(p.esc, p.esc), smo: valueRange(p.esc, p.smo) };
         paintPreview();
+        drawScale();
         full = newPass(1);
       }
     } else {
@@ -460,21 +475,25 @@ function valueRange(esc, vals) {
     if (v < lo) lo = v;
     if (v > hi) hi = v;
   }
-  return lo < hi ? [lo, hi] : [0, 1];
+  if (lo === Infinity) return [0, 1];            // nothing escaped
+  return lo < hi ? [lo, hi] : [lo - 0.5, lo + 0.5];
 }
 
 // Escape value → colour. Log scaling spreads the many low counts and the
 // few high counts near the boundary; repetitions run the ramp back and forth.
-function colourOf(e, s) {
-  if (e < 0) return insidePx;
-  const [lo, hi] = smooth ? range.smo : range.esc;
-  const v = smooth ? s : e;
+function colourIdx(v, lo, hi) {
   let u = Math.log1p(Math.max(0, v - lo)) / Math.log1p(hi - lo);
   if (u > 1) u = 1;
   let t = (u * reps) % 2;
   if (t > 1) t = 2 - t;
-  return LUT[Math.round(t * (LUT_N - 1))];
+  return Math.round(t * (LUT_N - 1));
 }
+function colourOf(e, s) {
+  if (e < 0) return insidePx;
+  const [lo, hi] = smooth ? range.smo : range.esc;
+  return LUT[colourIdx(smooth ? s : e, lo, hi)];
+}
+const rgbOf = c => `rgb(${c & 255},${c >> 8 & 255},${c >> 16 & 255})`;
 
 const off = document.createElement('canvas');
 function paintPreview() {
@@ -498,6 +517,7 @@ function paintRows(row0, rows) {
 // Colours changed: repaint from the stored values, no new iteration
 function recolour() {
   buildLUT();
+  drawScale();
   if (gesture || !prev || prev.rowsDone < prev.H) return;
   paintPreview();
   if (!full) return;
@@ -534,6 +554,7 @@ function updateReadout() {
   const z = HOME.w / view.w;
   $('r-zoom').textContent   = z < 1000 ? `×${z.toFixed(z < 10 ? 1 : 0)}` : `×${fmtSci(z)}`;
   $('back-btn').disabled = history.length === 0;
+  drawAxes();
 }
 
 // ── View changes ────────────────────────────────────────────────────
@@ -695,8 +716,7 @@ function drawGesturePreview() {
   const sy = (v0.cy + v0.w * H / W / 2 - (view.cy + view.w * H / W / 2)) * s;
   const sw = view.w * s, sh = sw * H / W;
   // Area outside the old image: the colour of fast escape (start of the ramp)
-  const c = LUT[0];
-  ctx.fillStyle = `rgb(${c & 255},${c >> 8 & 255},${c >> 16 & 255})`;
+  ctx.fillStyle = rgbOf(LUT[0]);
   ctx.fillRect(0, 0, W, H);
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(snap, sx, sy, sw, sh, 0, 0, W, H);
@@ -751,6 +771,169 @@ function endPan() {
 $('view').addEventListener('pointerup', endPan);
 $('view').addEventListener('pointercancel', endPan);
 $('view').addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
+
+// ── Axes: Im c on the left, Re c below ──────────────────────────────
+// Ticks sit at multiples of 1, 2 or 5 × 10^e. Once the ticks would need
+// more than 4 decimals, an axis switches to offset notation: a reference
+// value O (itself a tick) is written once in the caption, and the ticks
+// are labelled with integers n meaning O + n·10^e. Labels stay short and
+// exact however deep one zooms.
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+const pow10 = e => '10' + String(e).replace(/[-\d]/g, ch => SUP[ch]);
+const minus = s => s.replace('-', '−');
+const FONT   = '14px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+const FONT_C = 'italic 600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+
+function niceTicks(lo, hi, target) {
+  const raw = (hi - lo) / Math.max(2, target);
+  let e = Math.floor(Math.log10(raw));
+  const f = raw / 10 ** e;
+  let m = f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10;
+  if (m === 10) { m = 1; e++; }
+  const d = m * 10 ** e, dec = Math.max(0, -e);
+  const ks = [];
+  for (let k = Math.ceil(lo / d); k <= Math.floor(hi / d); k++) ks.push(k);
+  if (dec <= 4) {
+    return { d, ks, label: k => k === 0 ? '0' : minus((k * d).toFixed(dec)), offset: null };
+  }
+  const k0 = Math.round((lo + hi) / 2 / d);
+  return { d, ks, label: k => minus(String((k - k0) * m)),
+           offset: `${minus((k0 * d).toFixed(dec))} + n·${pow10(e)}` };
+}
+
+// Size a canvas to its box at device resolution; drawing is in CSS pixels
+function fitCanvas(c) {
+  const r = c.getBoundingClientRect(), s = window.devicePixelRatio || 1;
+  const w = Math.round(r.width * s), h = Math.round(r.height * s);
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext('2d');
+  g.setTransform(s, 0, 0, s, 0, 0);
+  g.clearRect(0, 0, r.width, r.height);
+  return [r.width, r.height, g];
+}
+function themeColours() {
+  const cs = getComputedStyle(document.documentElement);
+  const v = n => cs.getPropertyValue(n).trim();
+  return { text: v('--text'), muted: v('--muted'), line: v('--c-axis'), border: v('--border') };
+}
+
+function drawAxes() {
+  if (!cssW || !cssH) return;
+  const col = themeColours();
+
+  // Bottom: Re c
+  {
+    const [w, , g] = fitCanvas($('xaxis'));
+    const lo = view.cx - view.w / 2, hi = view.cx + view.w / 2;
+    const T = niceTicks(lo, hi, Math.floor(w / 110));
+    g.strokeStyle = col.line; g.fillStyle = col.text; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(0, 0.75); g.lineTo(w, 0.75); g.stroke();
+    g.font = FONT; g.textAlign = 'center'; g.textBaseline = 'top';
+    for (const k of T.ks) {
+      const x = (k * T.d - lo) / (hi - lo) * w;
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 7); g.stroke();
+      const s = T.label(k), tw = g.measureText(s).width;
+      if (x - tw / 2 >= 0 && x + tw / 2 <= w) g.fillText(s, x, 10);
+    }
+    g.font = FONT_C;
+    g.fillText(T.offset ? `Re c = ${T.offset}` : 'Re c', w / 2, 32);
+  }
+
+  // Left: Im c
+  {
+    const [w, h, g] = fitCanvas($('yaxis'));
+    const half = view.w * cssH / cssW / 2;
+    const lo = view.cy - half, hi = view.cy + half;
+    const T = niceTicks(lo, hi, Math.floor(h / 75));
+    g.strokeStyle = col.line; g.fillStyle = col.text; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(w - 0.75, 0); g.lineTo(w - 0.75, h); g.stroke();
+    g.font = FONT; g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (const k of T.ks) {
+      const y = (hi - k * T.d) / (hi - lo) * h;
+      g.beginPath(); g.moveTo(w - 7, y); g.lineTo(w, y); g.stroke();
+      if (y >= 8 && y <= h - 8) g.fillText(T.label(k), w - 10, y);
+    }
+    g.save();
+    g.translate(13, h / 2); g.rotate(-Math.PI / 2);
+    g.font = FONT_C; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(T.offset ? `Im c = ${T.offset}` : 'Im c', 0, 0);
+    g.restore();
+  }
+}
+
+// ── Colour scale: which colour belongs to which step count n ────────
+// Same mapping as the image (log scale between the smallest and largest
+// n in view, ramp repeated), with ticks at 1, 2, 5 × 10^k and both ends.
+function drawScale() {
+  const [w, , g] = fitCanvas($('cscale'));
+  const col = themeColours();
+  const [lo, hi] = smooth ? range.smo : range.esc;
+  const bw = Math.max(120, w - 250), by = 4, bh = 18;
+  const span = Math.log1p(hi - lo);
+  for (let x = 0; x < bw; x++) {
+    let v = lo + Math.expm1(x / (bw - 1) * span);
+    if (!smooth) v = Math.round(v);
+    g.fillStyle = rgbOf(LUT[colourIdx(v, lo, hi)]);
+    g.fillRect(x, by, 1.5, bh);
+  }
+  g.strokeStyle = col.border; g.lineWidth = 1;
+  g.strokeRect(0.5, by + 0.5, bw - 1, bh - 1);
+
+  const xOf = n => Math.log1p(Math.max(0, n - lo)) / span * (bw - 1);
+  g.strokeStyle = col.line; g.fillStyle = col.text; g.font = FONT; g.textBaseline = 'top';
+  const tick = (x, text, align) => {
+    g.beginPath(); g.moveTo(x, by + bh); g.lineTo(x, by + bh + 5); g.stroke();
+    g.textAlign = align; g.fillText(text, x, by + bh + 7);
+  };
+  if (hi - lo < 3) {
+    // Deep in the boundary all points escape within a few steps of each
+    // other: label just the two ends, with as many decimals as they need.
+    if (smooth) {
+      const dg = Math.min(8, Math.max(1, Math.ceil(-Math.log10(hi - lo)) + 1));
+      tick(0, lo.toFixed(dg), 'left');
+      tick(bw - 1, hi.toFixed(dg), 'right');
+    } else {
+      for (let n = Math.ceil(lo); n <= hi; n++) tick(xOf(n), String(n), 'center');
+    }
+  } else {
+    const first = Math.max(0, Math.ceil(lo)), last = Math.min(maxIter, Math.floor(hi));
+    const cands = [first];
+    for (let p = 1; p <= hi; p *= 10)
+      for (const m of [1, 2, 5]) if (m * p > first && m * p < last) cands.push(m * p);
+    if (last > first) cands.push(last);
+    // Keep labels whose text does not run into the previous one; the top end always shows
+    const lab = n => {
+      const x = xOf(n), text = n.toLocaleString('de-DE'), tw = g.measureText(text).width;
+      const align = x < tw / 2 ? 'left' : x > bw - tw / 2 ? 'right' : 'center';
+      const left = align === 'left' ? x : align === 'right' ? x - tw : x - tw / 2;
+      return { x, text, align, left, right: left + tw };
+    };
+    const keep = [];
+    for (const n of cands) {
+      const L = lab(n);
+      if (!keep.length || L.left >= keep[keep.length - 1].right + 12) keep.push(L);
+    }
+    if (last > first && keep[keep.length - 1].text !== lab(last).text) {
+      const L = lab(last);
+      while (keep.length > 1 && keep[keep.length - 1].right + 12 > L.left) keep.pop();
+      keep.push(L);
+    }
+    for (const L of keep) tick(L.x, L.text, L.align);
+  }
+  g.font = FONT_C; g.textAlign = 'left';
+  g.fillText('n = Schritte bis |z| > 2  (logarithmische Skala)', 0, by + bh + 27);
+
+  // Swatch for points that never diverged
+  const sx = bw + 28;
+  g.fillStyle = insideCol;
+  g.fillRect(sx, by, 28, bh);
+  g.strokeStyle = col.border; g.strokeRect(sx + 0.5, by + 0.5, 27, bh - 1);
+  g.fillStyle = col.text; g.font = FONT; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText(`beschränkt bis N = ${maxIter.toLocaleString('de-DE')}`, sx + 38, by + bh / 2);
+  g.fillStyle = col.muted; g.textBaseline = 'top';
+  g.fillText('→ gehört zur Menge', sx + 38, by + bh + 7);
+}
+$('theme-btn').addEventListener('click', () => { drawAxes(); drawScale(); });
 
 // ── Start ───────────────────────────────────────────────────────────
 syncIter();
