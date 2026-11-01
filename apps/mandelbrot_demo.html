@@ -180,7 +180,7 @@ h1 .formula { display: block; margin-top: 2px; font-size: 18px; font-weight: 600
     Bleibt die Folge beschränkt, gehört <em>c</em> zur <em>Mandelbrot-Menge</em>.
     Sonst gibt die Farbe an, nach wie vielen Schritten |z| die Grenze 2
     überschreitet. <em>Ziehen</em> im Bild wählt einen Ausschnitt zum
-    Vergrößern, das <em>Mausrad</em> zoomt um den Zeiger, mit gedrückter <em>mittlerer Maustaste</em> verschiebt man das Bild. Tiefer im Rand braucht man mehr Iterationen <em>N</em>.
+    Vergrößern, das <em>Mausrad</em> zoomt um den Zeiger, mit gedrückter <em>mittlerer Maustaste</em> (oder <em>Shift</em> + Ziehen) verschiebt man das Bild. Tiefer im Rand braucht man mehr Iterationen <em>N</em>.
   </div>
 
 </div>
@@ -190,7 +190,7 @@ h1 .formula { display: block; margin-top: 2px; font-size: 18px; font-weight: 600
   <div id="view">
     <canvas id="fractal"></canvas>
     <div id="sel"></div>
-    <div class="overlay" id="status">Ziehen: Ausschnitt · Mausrad: zoomen · Mittlere Taste: verschieben</div>
+    <div class="overlay" id="status">Ziehen: Ausschnitt · Mausrad: zoomen · Mittlere Taste oder Shift+Ziehen: verschieben</div>
     <div class="overlay" id="warn">Grenze der Rechengenauigkeit erreicht — weiter vergrößern ist nicht möglich.</div>
   </div>
 </div>
@@ -443,7 +443,7 @@ function onResult(w, d) {
       paintRows(d.row0, d.rows);
       const pct = Math.round(100 * p.rowsDone / p.H);
       if (p.rowsDone === p.H) {
-        $('status').textContent = `Fertig in ${((performance.now() - tStart) / 1000).toFixed(2)} s · Ziehen: Ausschnitt · Mausrad: zoomen · Mittlere Taste: verschieben`;
+        $('status').textContent = `Fertig in ${((performance.now() - tStart) / 1000).toFixed(2)} s · Ziehen: Ausschnitt · Mausrad: zoomen · Mittlere Taste oder Shift+Ziehen: verschieben`;
       } else {
         $('status').textContent = `Berechne … ${pct} %`;
       }
@@ -622,7 +622,7 @@ function localXY(e) {
 }
 
 $('view').addEventListener('pointerdown', e => {
-  if (e.button !== 0) return;
+  if (e.button !== 0 || e.shiftKey) return;     // Shift+drag pans instead
   const [x, y] = localXY(e);
   drag = { x, y, rect: null };
   $('view').setPointerCapture(e.pointerId);
@@ -722,9 +722,9 @@ $('view').addEventListener('wheel', e => {
   gesture.timer = setTimeout(endGesture, WHEEL_IDLE);
 }, { passive: false });
 
-// Middle button: drag the picture without zooming
+// Middle button (or Shift + left button, for trackpads): drag the picture without zooming
 $('view').addEventListener('pointerdown', e => {
-  if (e.button !== 1 || !cssW || !W) return;
+  if (!(e.button === 1 || (e.button === 0 && e.shiftKey)) || !cssW || !W) return;
   e.preventDefault();                           // no autoscroll / paste
   beginGesture();
   const [x, y] = localXY(e);
@@ -748,7 +748,7 @@ function endPan() {
   $('view').classList.remove('panning');
   endGesture();
 }
-$('view').addEventListener('pointerup', e => { if (e.button === 1) endPan(); });
+$('view').addEventListener('pointerup', endPan);
 $('view').addEventListener('pointercancel', endPan);
 $('view').addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
 
