@@ -243,11 +243,12 @@ function computeLayout() {
   aR  = Math.min(mid * 0.40, H * 0.36);
   aX  = mid / 2;
   aY  = H / 2;
-  const pL = 3.6 * F, pR = 2.2 * F, pT = 2.4 * F, pB = 2.8 * F;
+  const pL = 3.6 * F, pR = 2.2 * F;
   cpL = mid + pL;
   cpR = W   - pR;
-  cpM = H / 2;
-  cpA = (H - pT - pB) * 0.4;
+  // ±1 in the coplot sits level with ±i on the unit circle
+  cpM = aY;
+  cpA = aR;
 }
 
 // ── Coordinate helpers ──────────────────────────────────────────────
@@ -504,11 +505,11 @@ function drawLabels() {
   const ls = { 'font-size': F * 1.1, 'font-weight': 700, ...halo(5) };
   if (mode !== 'sin') {
     const [x] = cS(TAU * 0.97, 0);
-    g.appendChild(mk('text', { x, y: cpM - cpA - F * 0.5, 'text-anchor': 'end', fill: P.cos, ...ls }, 'cos φ'));
+    g.appendChild(mk('text', { x, y: cpM - cpA - F * 0.9, 'text-anchor': 'end', fill: P.cos, ...ls }, 'cos φ'));
   }
   if (mode !== 'cos') {
     const [x] = cS(TAU * 0.25, 0);
-    g.appendChild(mk('text', { x, y: cpM - cpA - F * 0.5, 'text-anchor': 'middle', fill: P.sin, ...ls }, 'sin φ'));
+    g.appendChild(mk('text', { x, y: cpM - cpA - F * 0.9, 'text-anchor': 'middle', fill: P.sin, ...ls }, 'sin φ'));
   }
 }
 
