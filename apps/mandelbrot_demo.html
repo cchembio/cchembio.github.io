@@ -57,7 +57,9 @@
   pointer-events: none;
   opacity: 0.94;
 }
-#status { left: 12px; bottom: 12px; }
+/* Progress box: only shown while a render takes noticeably long */
+#status { left: 12px; bottom: 12px; display: none; }
+#status.show { display: block; }
 #warn {
   right: 12px; top: 12px;
   display: none;
@@ -189,7 +191,7 @@ h1 .formula { display: block; margin-top: 2px; font-size: 18px; font-weight: 600
   <div id="view">
     <canvas id="fractal"></canvas>
     <div id="sel"></div>
-    <div class="overlay" id="status">Ziehen: Ausschnitt · Mausrad: zoomen · Mittlere Taste oder Shift+Ziehen: verschieben</div>
+    <div class="overlay" id="status" role="status"></div>
     <div class="overlay" id="warn">Grenze der Rechengenauigkeit erreicht — weiter vergrößern ist nicht möglich.</div>
   </div>
   <div></div>
@@ -380,6 +382,9 @@ let range = { esc: [0, 1], smo: [0, 1] };
 let img = null, img32 = null;
 let tStart = 0;
 let renderTimer = null;
+let statusTimer = null;
+const STATUS_DELAY = 500;   // ms before the progress box appears
+function hideStatus() { clearTimeout(statusTimer); $('status').classList.remove('show'); }
 
 function geometry() {
   const dx = view.w / W;
@@ -419,6 +424,8 @@ function render() {
   pump();
   updateReadout();
   $('status').textContent = 'Berechne …';
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => $('status').classList.add('show'), STATUS_DELAY);
 }
 function renderSoon(ms = 120) { clearTimeout(renderTimer); renderTimer = setTimeout(render, ms); }
 
@@ -442,7 +449,8 @@ function onResult(w, d) {
       paintRows(d.row0, d.rows);
       const pct = Math.round(100 * p.rowsDone / p.H);
       if (p.rowsDone === p.H) {
-        $('status').textContent = `Fertig in ${((performance.now() - tStart) / 1000).toFixed(2)} s · Ziehen: Ausschnitt · Mausrad: zoomen · Mittlere Taste oder Shift+Ziehen: verschieben`;
+        $('status').textContent = `Fertig in ${((performance.now() - tStart) / 1000).toFixed(2)} s`;
+        hideStatus();
       } else {
         $('status').textContent = `Berechne … ${pct} %`;
       }
@@ -681,6 +689,7 @@ function beginGesture() {
   history.push({ ...view });
   markPreset(null);
   job++; queue = [];                            // drop work for the old view
+  hideStatus();
   const snap = document.createElement('canvas');
   snap.width = W; snap.height = H;
   snap.getContext('2d').drawImage(canvas, 0, 0);
