@@ -1,13 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="landing-page">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Computational Chemistry and Biochemistry research group of Prof. Dr. Ricardo Mata at Georg-August-Universität Göttingen.">
   <title>Home — Computerchemie und Biochemie</title>
+  <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/landing.css?v=1">
 </head>
-<body>
+<body class="landing">
   <header>
     <nav class="navbar" aria-label="Main">
       <a href="index.html" class="nav-brand">Computerchemie und Biochemie</a>
@@ -25,64 +27,122 @@
     </nav>
   </header>
 
-  <main class="container has-hero">
-    <section class="hero">
-      <img class="hero-bg" src="images/group/group_2026.jpg" alt="" aria-hidden="true">
+  <nav class="panel-dots" aria-label="Page sections">
+    <a href="#top" data-label="Home"><span class="sr-only">Home</span></a>
+    <a href="#welcome" data-label="Welcome"><span class="sr-only">Welcome</span></a>
+    <a href="#approach" data-label="Our approach"><span class="sr-only">Our approach</span></a>
+    <a href="#highlights" data-label="Highlights"><span class="sr-only">Research highlights</span></a>
+    <a href="#contact" data-label="Contact"><span class="sr-only">Contact</span></a>
+  </nav>
+
+  <main>
+    <!-- Panel 1: hero (sticky; the next panels slide over it) -->
+    <section class="panel panel--hero" id="top">
+      <img class="hero-bg" src="images/group/group_2026_hero.jpg" alt="" aria-hidden="true">
       <div class="hero-content">
+        <p class="eyebrow">Universität Göttingen · Institut für Physikalische Chemie</p>
         <h1>Computerchemie und Biochemie</h1>
-        <p>Quantum chemistry and computational biochemistry at the University of Göttingen</p>
+        <p class="hero-sub">Quantum chemistry and computational biochemistry at the University of Göttingen</p>
         <a href="research.html" class="hero-cta">Explore our Research</a>
       </div>
+      <a href="#welcome" class="scroll-cue" aria-label="Scroll to the introduction">
+        <span>Scroll</span>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
     </section>
 
-    <div class="home-grid fade-in">
-      <div class="home-main">
-        <p>
+    <!-- Panel 2: welcome -->
+    <section class="panel panel--light" id="welcome" aria-labelledby="welcome-h">
+      <span class="panel-num" aria-hidden="true" data-parallax="0.18">01</span>
+      <div class="panel-inner narrow">
+        <p class="eyebrow" data-reveal>Welcome</p>
+        <h2 id="welcome-h" class="no-rule sr-only">Welcome</h2>
+        <p class="lead" data-reveal>
           Welcome to the website of the Computational Chemistry and Biochemistry group
           at the <a href="https://www.uni-goettingen.de" target="_blank" rel="noopener">
           Georg-August-Universität Göttingen</a>, Institut für Physikalische Chemie.
           Our group develops and applies quantum chemical methods to investigate
           chemical reactivity and biomolecular processes.
         </p>
-        <p>
-          We work at the interface of method development and application, with particular
-          focus on local correlation methods, QM/MM approaches for enzymatic systems,
-          and the accurate description of non-covalent interactions. A central theme is
-          the use of high-level wavefunction theory to achieve quantitative accuracy in
-          the study of complex chemical systems.
-        </p>
-        <p>
-          Our group is part of the Institut für Physikalische Chemie and collaborates
-          closely with experimental groups in Göttingen and internationally.
-        </p>
+        <span class="rule" data-reveal aria-hidden="true"></span>
+      </div>
+    </section>
 
-        <div class="highlights">
-          <h3>Research Highlights</h3>
-          <ul>
-            <li>
-              <strong>qmbench / GöBench:</strong> We coordinate benchmark efforts for numerical
+    <!-- Panel 3: approach -->
+    <section class="panel panel--subtle" id="approach" aria-labelledby="approach-h">
+      <span class="panel-num" aria-hidden="true" data-parallax="0.18">02</span>
+      <div class="panel-inner">
+        <p class="eyebrow" data-reveal>Our approach</p>
+        <h2 id="approach-h" class="no-rule panel-title" data-reveal>Method development meets application</h2>
+        <div class="approach-grid">
+          <div class="approach-text">
+            <p data-reveal>
+              We work at the interface of method development and application, with particular
+              focus on local correlation methods, QM/MM approaches for enzymatic systems,
+              and the accurate description of non-covalent interactions. A central theme is
+              the use of high-level wavefunction theory to achieve quantitative accuracy in
+              the study of complex chemical systems.
+            </p>
+            <p data-reveal>
+              Our group is part of the Institut für Physikalische Chemie and collaborates
+              closely with experimental groups in Göttingen and internationally.
+            </p>
+          </div>
+          <ul class="focus-list" aria-label="Focus areas">
+            <li data-reveal><span class="focus-i" aria-hidden="true">i</span>Local correlation methods</li>
+            <li data-reveal><span class="focus-i" aria-hidden="true">ii</span>QM/MM approaches for enzymatic systems</li>
+            <li data-reveal><span class="focus-i" aria-hidden="true">iii</span>Non-covalent interactions</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 4: research highlights -->
+    <section class="panel panel--dark" id="highlights" aria-labelledby="highlights-h">
+      <span class="panel-num" aria-hidden="true" data-parallax="0.18">03</span>
+      <div class="panel-inner">
+        <p class="eyebrow" data-reveal>Research Highlights</p>
+        <h2 id="highlights-h" class="no-rule panel-title" data-reveal>Benchmarks, training and collaboration</h2>
+        <ul class="highlight-cards">
+          <li class="highlight-card" data-reveal>
+            <h3>qmbench / GöBench</h3>
+            <p>
+              We coordinate benchmark efforts for numerical
               quantum chemistry, including the
               <a href="https://www.uni-goettingen.de/de/forschung/123988.html" target="_blank" rel="noopener">
               qmbench initiative</a> and participation in the HyDRA blind challenge for
               computational vibrational spectroscopy.
-            </li>
-            <li>
-              <strong>BENCh RTG2455:</strong> Prof. Mata is a principal investigator in the
+            </p>
+          </li>
+          <li class="highlight-card" data-reveal>
+            <h3>BENCh RTG2455</h3>
+            <p>
+              Prof. Mata is a principal investigator in the
               <a href="https://www.uni-goettingen.de/de/bench/560231.html" target="_blank" rel="noopener">
               BENCh Research Training Group (RTG 2455)</a>, which focuses on
               benchmark experiments for numerical quantum chemistry.
-            </li>
-            <li>
-              <strong>SFB 1633:</strong> The group participates in collaborative research
+            </p>
+          </li>
+          <li class="highlight-card" data-reveal>
+            <h3>SFB 1633</h3>
+            <p>
+              The group participates in collaborative research
               on reactive intermediates and reaction mechanisms (SFB 1633).
-            </li>
-          </ul>
-        </div>
+            </p>
+          </li>
+        </ul>
       </div>
+    </section>
 
-      <aside aria-label="Contact information">
-        <div class="contact-card">
-          <h3>Contact</h3>
+    <!-- Panel 5: contact -->
+    <section class="panel panel--light" id="contact" aria-labelledby="contact-h">
+      <span class="panel-num" aria-hidden="true" data-parallax="0.18">04</span>
+      <div class="panel-inner contact-grid">
+        <div class="contact-intro">
+          <p class="eyebrow" data-reveal>Get in touch</p>
+          <h2 id="contact-h" class="no-rule panel-title" data-reveal>Contact</h2>
+        </div>
+        <div class="contact-card" data-reveal>
           <strong>Prof. Dr. Ricardo Mata</strong><br>
           Institut für Physikalische Chemie<br>
           Georg-August-Universität Göttingen<br>
@@ -101,8 +161,8 @@
             GitHub ↗
           </a>
         </div>
-      </aside>
-    </div>
+      </div>
+    </section>
   </main>
 
   <footer>
@@ -124,5 +184,6 @@
   </footer>
 
   <script src="js/main.js"></script>
+  <script src="js/landing.js" defer></script>
 </body>
 </html>
