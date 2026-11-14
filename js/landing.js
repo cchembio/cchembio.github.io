@@ -52,9 +52,8 @@
 
   if (reduce) return;
 
-  // ---- Parallax: hero fade/drift + decorative numerals ---------------------
+  // ---- Parallax: hero fade/drift ------------------------------------------
   var hero = document.querySelector('.panel--hero');
-  var nums = Array.prototype.slice.call(document.querySelectorAll('[data-parallax]'));
   var ticking = false;
 
   function update() {
@@ -64,13 +63,6 @@
       var p = Math.min(Math.max(window.scrollY / (hero.offsetHeight || vh), 0), 1);
       hero.style.setProperty('--hero-p', p.toFixed(4));
     }
-    nums.forEach(function (el) {
-      var r = el.parentElement.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > vh) return;
-      var speed = parseFloat(el.getAttribute('data-parallax')) || 0.15;
-      var offset = (r.top + r.height / 2 - vh / 2) * speed;
-      el.style.transform = 'translate3d(0,' + offset.toFixed(1) + 'px,0)';
-    });
   }
   function onScroll() {
     if (!ticking) { ticking = true; window.requestAnimationFrame(update); }

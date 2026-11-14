@@ -7,7 +7,7 @@
   <title>Home — Computerchemie und Biochemie</title>
   <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="css/style.css?v=3">
-  <link rel="stylesheet" href="css/landing.css?v=1">
+  <link rel="stylesheet" href="css/landing.css?v=2">
 </head>
 <body class="landing">
   <header>
@@ -53,8 +53,8 @@
 
     <!-- Panel 2: welcome -->
     <section class="panel panel--light" id="welcome" aria-labelledby="welcome-h">
-      <span class="panel-num" aria-hidden="true" data-parallax="0.18">01</span>
-      <div class="panel-inner narrow">
+      <div class="panel-inner welcome-grid">
+        <div class="welcome-text">
         <p class="eyebrow" data-reveal>Welcome</p>
         <h2 id="welcome-h" class="no-rule sr-only">Welcome</h2>
         <p class="lead" data-reveal>
@@ -65,12 +65,15 @@
           chemical reactivity and biomolecular processes.
         </p>
         <span class="rule" data-reveal aria-hidden="true"></span>
+        </div>
+        <div class="molecule-stage" aria-hidden="true" data-reveal>
+          <canvas id="molecule-canvas"></canvas>
+        </div>
       </div>
     </section>
 
     <!-- Panel 3: approach -->
     <section class="panel panel--subtle" id="approach" aria-labelledby="approach-h">
-      <span class="panel-num" aria-hidden="true" data-parallax="0.18">02</span>
       <div class="panel-inner">
         <p class="eyebrow" data-reveal>Our approach</p>
         <h2 id="approach-h" class="no-rule panel-title" data-reveal>Method development meets application</h2>
@@ -78,7 +81,7 @@
           <div class="approach-text">
             <p data-reveal>
               We work at the interface of method development and application, with particular
-              focus on local correlation methods, QM/MM approaches for enzymatic systems,
+              focus on multicomponent theory, local correlation methods, QM/MM approaches for enzymatic systems,
               and the accurate description of non-covalent interactions. A central theme is
               the use of high-level wavefunction theory to achieve quantitative accuracy in
               the study of complex chemical systems.
@@ -89,9 +92,10 @@
             </p>
           </div>
           <ul class="focus-list" aria-label="Focus areas">
-            <li data-reveal><span class="focus-i" aria-hidden="true">i</span>Local correlation methods</li>
-            <li data-reveal><span class="focus-i" aria-hidden="true">ii</span>QM/MM approaches for enzymatic systems</li>
-            <li data-reveal><span class="focus-i" aria-hidden="true">iii</span>Non-covalent interactions</li>
+            <li data-reveal><span class="focus-i" aria-hidden="true">i</span>Multicomponent theory</li>
+            <li data-reveal><span class="focus-i" aria-hidden="true">ii</span>Local correlation methods</li>
+            <li data-reveal><span class="focus-i" aria-hidden="true">iii</span>QM/MM approaches for enzymatic systems</li>
+            <li data-reveal><span class="focus-i" aria-hidden="true">iv</span>Non-covalent interactions</li>
           </ul>
         </div>
       </div>
@@ -99,7 +103,6 @@
 
     <!-- Panel 4: research highlights -->
     <section class="panel panel--dark" id="highlights" aria-labelledby="highlights-h">
-      <span class="panel-num" aria-hidden="true" data-parallax="0.18">03</span>
       <div class="panel-inner">
         <p class="eyebrow" data-reveal>Research Highlights</p>
         <h2 id="highlights-h" class="no-rule panel-title" data-reveal>Benchmarks, training and collaboration</h2>
@@ -136,7 +139,6 @@
 
     <!-- Panel 5: contact -->
     <section class="panel panel--light" id="contact" aria-labelledby="contact-h">
-      <span class="panel-num" aria-hidden="true" data-parallax="0.18">04</span>
       <div class="panel-inner contact-grid">
         <div class="contact-intro">
           <p class="eyebrow" data-reveal>Get in touch</p>
@@ -184,6 +186,7 @@
   </footer>
 
   <script src="js/main.js"></script>
-  <script src="js/landing.js" defer></script>
+  <script src="js/landing.js?v=2" defer></script>
+  <script src="js/molecules.js?v=2" defer></script>
 </body>
 </html>
