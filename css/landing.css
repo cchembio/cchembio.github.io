@@ -253,17 +253,27 @@ html.landing-page {
   color: var(--blue-dark);
 }
 .landing .focus-i {
-  flex: 0 0 2.2rem;
-  height: 2.2rem;
+  flex: 0 0 2.5rem;
+  height: 2.5rem;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: var(--blue);
   color: #fff;
-  font-family: 'EB Garamond', Georgia, serif;
-  font-style: italic;
-  font-size: 0.95rem;
 }
+
+/* Line icons (inline SVG, stroke = currentColor) */
+.landing .focus-i svg,
+.landing .topic-icon svg,
+.landing .topic-tile svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.landing svg .fill { fill: currentColor; stroke: none; }
+.landing .focus-i svg { width: 1.3rem; height: 1.3rem; }
 
 /* ---------- Panel 4: highlights ---------- */
 .landing .highlight-cards {
@@ -395,4 +405,157 @@ html.landing-page {
   .landing .scroll-cue { opacity: 1; }
   .landing .scroll-cue svg { animation: none; }
   .js .landing [data-reveal] { opacity: 1; transform: none; transition: none; }
+}
+
+/* ============================================================
+   Research page (research.html) — same panel system, taller
+   text panels with a sticky "key publications" card.
+   ============================================================ */
+html.panel-page { scroll-padding-top: 60px; }
+
+/* Plain hero: navy gradient with a faint hexagon line pattern */
+.landing .hero--plain {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0l28 16.2v32.3L28 64.7 0 48.5V16.2zM28 64.7V97' fill='none' stroke='%23ffffff' stroke-opacity='0.06' stroke-width='1'/%3E%3C/svg%3E"),
+    radial-gradient(120% 90% at 80% 0%, #0a4f8f 0%, var(--blue) 45%, var(--blue-dark) 100%);
+}
+.landing .hero--plain::before {
+  background: linear-gradient(180deg, transparent 55%, rgba(0,30,58,0.55) 100%);
+}
+.landing .hero--plain .hero-sub { margin-bottom: 2.6rem; }
+
+.landing .topic-tiles {
+  list-style: none;
+  padding: 0;
+  margin: 0 auto;
+  max-width: 980px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+.landing .topic-tiles li { margin: 0; }
+.landing .topic-tile {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.3rem 1rem 1.2rem;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.16);
+  border-radius: var(--radius);
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.35;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+.landing .topic-tile svg { width: 2rem; height: 2rem; color: var(--gold); }
+.landing .topic-tile:hover {
+  background: rgba(255,255,255,0.12);
+  border-color: var(--gold);
+  color: #fff;
+  text-decoration: none;
+  transform: translateY(-3px);
+}
+.landing .topic-tile:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+/* Topic panels */
+.landing .research-panel {
+  overflow: visible;            /* lets the publications card stick */
+  align-items: flex-start;
+  padding: 5.5rem 0 6rem;
+}
+.landing .topic-head {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  margin-bottom: 2.2rem;
+}
+.landing .topic-head .eyebrow { margin-bottom: 0.25rem; }
+.landing .topic-head .panel-title { margin: 0; max-width: none; }
+.landing .topic-icon {
+  flex: 0 0 3.6rem;
+  height: 3.6rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--gold);
+  color: var(--blue);
+  background: var(--bg);
+}
+.landing .topic-icon svg { width: 1.9rem; height: 1.9rem; }
+.landing .panel--dark .topic-icon { background: transparent; color: #fff; }
+
+.landing .topic-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr);
+  gap: 3.25rem;
+  align-items: start;
+}
+.landing .topic-text p { font-size: 1.03rem; line-height: 1.75; }
+
+.landing .pub-card {
+  position: sticky;
+  top: calc(var(--nav-h) + 1.5rem);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--gold);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  padding: 1.25rem 1.3rem 1.1rem;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+.landing .pub-card figure { margin: 0 0 1.1rem; }
+.landing .pub-card figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+}
+.landing .pub-card figcaption { font-size: 0.74rem; color: var(--muted); margin-top: 0.35rem; }
+.landing .pub-card h3 {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  margin-bottom: 0.7rem;
+}
+.landing .pub-card ul { padding-left: 1rem; margin: 0; }
+.landing .pub-card li { margin-bottom: 0.45rem; }
+.landing .pub-card li::marker { color: var(--gold); }
+
+.landing .panel--dark .topic-text { color: rgba(255,255,255,0.86); }
+.landing .panel--dark .topic-text strong { color: #fff; }
+.landing .panel--dark .pub-card {
+  background: rgba(255,255,255,0.06);
+  border-color: rgba(255,255,255,0.16);
+  border-top-color: var(--gold);
+  color: rgba(255,255,255,0.86);
+  box-shadow: none;
+}
+.landing .panel--dark .pub-card figcaption,
+.landing .panel--dark .pub-card h3 { color: rgba(255,255,255,0.65); }
+
+@media (max-width: 900px) {
+  .landing .topic-tiles { grid-template-columns: repeat(2, 1fr); }
+  .landing .topic-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+  .landing .pub-card { position: static; }
+}
+@media (max-width: 768px) {
+  /* hero may be taller than the screen here, so let it scroll normally */
+  .landing .hero--plain { position: relative; top: 0; }
+  .landing .research-panel { padding: 3.5rem 0 4rem; }
+  .landing .topic-icon { flex-basis: 3rem; height: 3rem; }
+  .landing .topic-icon svg { width: 1.6rem; height: 1.6rem; }
+  .landing .topic-tile { padding: 1rem 0.6rem; font-size: 0.85rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing .topic-tile { transition: none; }
+  .landing .topic-tile:hover { transform: none; }
 }

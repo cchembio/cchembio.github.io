@@ -1,13 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="panel-page">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Research areas of the Mata group: enzymatic systems, reactivity and non-covalent interactions, multicomponent quantum chemistry and nuclear quantum effects.">
   <title>Research — Computerchemie und Biochemie</title>
+  <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/landing.css?v=4">
 </head>
-<body>
+<body class="landing">
   <header>
     <nav class="navbar" aria-label="Main">
       <a href="index.html" class="nav-brand">Computerchemie und Biochemie</a>
@@ -25,195 +27,280 @@
     </nav>
   </header>
 
-  <main class="container">
-    <div class="page-header">
-      <h1>Research</h1>
-      <p>Main topics of research in the group</p>
-    </div>
+  <nav class="panel-dots" aria-label="Page sections">
+    <a href="#top" data-label="Overview"><span class="sr-only">Overview</span></a>
+    <a href="#enzymes" data-label="Enzymatic Systems"><span class="sr-only">Enzymatic Systems</span></a>
+    <a href="#reactivity" data-label="Reactivity and Non-Covalent Interactions"><span class="sr-only">Reactivity and Non-Covalent Interactions</span></a>
+    <a href="#multicomponent" data-label="Multicomponent Methods and Nuclear Quantum Effects"><span class="sr-only">Multicomponent Methods and Nuclear Quantum Effects</span></a>
+    <a href="#software" data-label="Software and Benchmark Initiatives"><span class="sr-only">Software and Benchmark Initiatives</span></a>
+  </nav>
 
-    <section class="research-section">
-      <h2>Enzymatic Systems</h2>
-      <p>
-        A central theme of our research is the application of high-level quantum chemical
-        methods to the study of biochemical processes. We use QM/MM (quantum mechanics /
-        molecular mechanics) approaches to treat enzyme active sites at the quantum level
-        while describing the surrounding protein environment with classical force fields.
-        This allows us to obtain quantitatively accurate results for enzyme reaction mechanisms
-        with full account of the protein environment.
-      </p>
-      <p>
-        Current interests include the role of proton transfer steps in catalysis,
-        allosteric communication in multimeric enzymes, and the chemistry of naturally
-        occurring covalent crosslinks in proteins. Recent highlights include the
-        characterization of low-barrier hydrogen bonds in enzyme cooperativity
-        (<em>Nature</em> 573, 2019), the discovery of widespread lysine–cysteine NOS-bridge
-        redox switches (<em>Nat. Chem. Biol.</em> 18, 2022), redox switch mechanisms in
-        the SARS-CoV-2 main protease (<em>Nat. Commun.</em> 15, 2024), and the
-        mechanistic study of cysteine–lysine covalent linkage formation in enzymes. We have
-        also contributed to the analysis of protonation states in ThDP-dependent enzymes
-        and to disproving ground-state destabilization as a catalytic driving force in
-        OMP decarboxylase.
-      </p>
-      <div class="key-publications">
-        <strong>Key publications:</strong>
-        <ul>
-          <li>Dai et al., <em>Nature</em> 573, 609–613 (2019) —
-            <a href="https://doi.org/10.1038/s41586-019-1581-9" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Wensien et al., <em>Nature</em> 593, 460–464 (2021) —
-            <a href="https://doi.org/10.1038/s41586-021-03513-3" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Rabe von Pappenheim et al., <em>Nat. Chem. Biol.</em> 18, 368–375 (2022) —
-            <a href="https://doi.org/10.1038/s41589-021-00966-5" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Rindfleisch et al., <em>Nat. Catal.</em> 5, 332–341 (2022) —
-            <a href="https://doi.org/10.1038/s41929-022-00771-w" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Ye, Bazzi, Fritz, Tittmann, Mata &amp; Uranga, <em>Angew. Chem. Int. Ed.</em> 62, e202304163 (2023) —
-            <a href="https://doi.org/10.1002/anie.202304163" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Uranga &amp; Mata, <em>J. Chem. Inf. Model.</em> 63, 3118–3127 (2023) —
-            <a href="https://doi.org/10.1021/acs.jcim.3c00241" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Uranga, Rabe von Pappenheim, Tittmann &amp; Mata, <em>J. Phys. Chem. B</em> 127, 7744–7754 (2023) —
-            <a href="https://doi.org/10.1021/acs.jpcb.3c03137" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Funk et al., <em>Nat. Commun.</em> 15, 136 (2024) —
-            <a href="https://doi.org/10.1038/s41467-023-44621-0" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Schrader et al., <em>Science</em> 353, 594–598 (2016) —
-            <a href="https://doi.org/10.1126/science.aaf8993" target="_blank" rel="noopener">DOI</a>
-          </li>
+  <main>
+    <section class="panel panel--hero hero--plain" id="top" aria-labelledby="research-h">
+      <div class="hero-content">
+        <h1 id="research-h">Research</h1>
+        <p class="hero-sub">Main topics of research in the group</p>
+        <ul class="topic-tiles">
+          <li><a class="topic-tile" href="#enzymes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke-dasharray="2 2.4"/><path d="M12 7.5l3.9 2.25v4.5L12 16.5l-3.9-2.25v-4.5z"/></svg><span>Enzymatic Systems</span></a></li>
+          <li><a class="topic-tile" href="#reactivity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8.4l3.12 1.8v3.6L6 15.6l-3.12-1.8v-3.6zM18 8.4l3.12 1.8v3.6L18 15.6l-3.12-1.8v-3.6z"/><path d="M10 10.5h4M10 13.5h4" stroke-dasharray="1 1.5"/></svg><span>Reactivity and Non-Covalent Interactions</span></a></li>
+          <li><a class="topic-tile" href="#multicomponent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18"/><path d="M3 19c5 0 6-13 9-13s4 13 9 13"/><circle cx="12" cy="19" r="1.4" class="fill"/></svg><span>Multicomponent Methods and Nuclear Quantum Effects</span></a></li>
+          <li><a class="topic-tile" href="#software"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20v-6h3v6M10.5 20V9h3v11M16 20v-8h3v8"/><path d="M3 7.5h18" stroke-dasharray="1.5 2"/></svg><span>Software and Benchmark Initiatives</span></a></li>
         </ul>
       </div>
     </section>
 
-    <section class="research-section">
-      <h2>Reactivity and Non-Covalent Interactions</h2>
-      <p>
-        We carry out collaborative projects examining reaction pathways and non-covalent
-        interactions using wave function theory methods in both gas phase and condensed
-        phases. A particular interest lies in London dispersion forces, which play a
-        critical role in the stabilization of chemical systems ranging from small molecular
-        clusters to large supramolecular assemblies. Recent work has examined how dispersion
-        can be purposefully controlled to tune reactivity and selectivity — a concept we
-        term &ldquo;aromatic tipping power&rdquo;.
-      </p>
-      <p>
-        This work includes accurate computational benchmarking of non-covalent interaction
-        energies, studies of chirality recognition driven by dispersion forces, and
-        mechanistic investigations of transition metal catalyzed reactions. We collaborate
-        closely with experimental groups, particularly in the context of the
-        <a href="https://www.uni-goettingen.de/de/bench/560231.html" target="_blank" rel="noopener">BENCh RTG2455</a>
-        research training group and the <a href="https://qmbench.net/" target="_blank" rel="noopener">qmbench</a>
-        initiative. The group has organized and participated in community blind benchmarking
-        challenges — including HyDRA (vibrational spectroscopy of hydrates) and Fe-MAN
-        (organometallic reactivity) — to rigorously test computational methods against
-        experimental reference data.
-      </p>
-      <div class="key-publications">
-        <strong>Key publications:</strong>
-        <ul>
-          <li>Mata &amp; Suhm, <em>Angew. Chem. Int. Ed.</em> 56, 11011–11018 (2017) —
-            <a href="https://doi.org/10.1002/anie.201611308" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Aniban et al., <em>Phys. Chem. Chem. Phys.</em> 23, 12093–12104 (2021) —
-            <a href="https://doi.org/10.1039/d1cp01225h" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Fischer, Bödecker et al., <em>Phys. Chem. Chem. Phys.</em> 25, 22089–22102 (2023) —
-            <a href="https://doi.org/10.1039/D3CP01216F" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Mata, Zehnacker-Rentien &amp; Suhm, <em>Phys. Chem. Chem. Phys.</em> 25, 26415–26416 (2023) —
-            <a href="https://doi.org/10.1039/D3CP90186F" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Mata et al., <em>Acc. Chem. Res.</em> 57, 1077–1086 (2024) —
-            <a href="https://doi.org/10.1021/acs.accounts.3c00664" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Rahrt, Hein-Janke et al., <em>J. Phys. Chem. A</em> 128, 4663–4673 (2024) —
-            <a href="https://doi.org/10.1021/acs.jpca.4c01361" target="_blank" rel="noopener">DOI</a>
-          </li>
-        </ul>
+    <section class="panel panel--light research-panel" id="enzymes" aria-labelledby="enzymes-h">
+      <div class="panel-inner">
+        <div class="topic-head" data-reveal>
+          <span class="topic-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke-dasharray="2 2.4"/><path d="M12 7.5l3.9 2.25v4.5L12 16.5l-3.9-2.25v-4.5z"/></svg></span>
+          <div>
+            <p class="eyebrow">Research area</p>
+            <h2 id="enzymes-h" class="no-rule panel-title">Enzymatic Systems</h2>
+          </div>
+        </div>
+        <div class="topic-grid">
+          <div class="topic-text">
+              <p data-reveal>
+              A central theme of our research is the application of high-level quantum chemical
+              methods to the study of biochemical processes. We use QM/MM (quantum mechanics /
+              molecular mechanics) approaches to treat enzyme active sites at the quantum level
+              while describing the surrounding protein environment with classical force fields.
+              This allows us to obtain quantitatively accurate results for enzyme reaction mechanisms
+              with full account of the protein environment.
+              </p>
+              <p data-reveal>
+              Current interests include the role of proton transfer steps in catalysis,
+              allosteric communication in multimeric enzymes, and the chemistry of naturally
+              occurring covalent crosslinks in proteins. Recent highlights include the
+              characterization of low-barrier hydrogen bonds in enzyme cooperativity
+              (<em>Nature</em> 573, 2019), the discovery of widespread lysine–cysteine NOS-bridge
+              redox switches (<em>Nat. Chem. Biol.</em> 18, 2022), redox switch mechanisms in
+              the SARS-CoV-2 main protease (<em>Nat. Commun.</em> 15, 2024), and the
+              mechanistic study of cysteine–lysine covalent linkage formation in enzymes. We have
+              also contributed to the analysis of protonation states in ThDP-dependent enzymes
+              and to disproving ground-state destabilization as a catalytic driving force in
+              OMP decarboxylase.
+              </p>
+          </div>
+          <aside class="pub-card" data-reveal aria-label="Key publications">
+            <figure>
+              <a href="https://doi.org/10.1002/anie.202304163" target="_blank" rel="noopener"><img src="images/tocs/10.1002_anie.202304163.jpg" alt="Graphical abstract: cysteine–lysine covalent linkage formation in enzymes" loading="lazy" width="360"></a>
+              <figcaption>Ye et al., <em>Angew. Chem. Int. Ed.</em> 62, e202304163 (2023)</figcaption>
+            </figure>
+            <h3>Key publications</h3>
+            <ul>
+              <li>Dai et al., <em>Nature</em> 573, 609–613 (2019) —
+              <a href="https://doi.org/10.1038/s41586-019-1581-9" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Wensien et al., <em>Nature</em> 593, 460–464 (2021) —
+              <a href="https://doi.org/10.1038/s41586-021-03513-3" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Rabe von Pappenheim et al., <em>Nat. Chem. Biol.</em> 18, 368–375 (2022) —
+              <a href="https://doi.org/10.1038/s41589-021-00966-5" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Rindfleisch et al., <em>Nat. Catal.</em> 5, 332–341 (2022) —
+              <a href="https://doi.org/10.1038/s41929-022-00771-w" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Ye, Bazzi, Fritz, Tittmann, Mata &amp; Uranga, <em>Angew. Chem. Int. Ed.</em> 62, e202304163 (2023) —
+              <a href="https://doi.org/10.1002/anie.202304163" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Uranga &amp; Mata, <em>J. Chem. Inf. Model.</em> 63, 3118–3127 (2023) —
+              <a href="https://doi.org/10.1021/acs.jcim.3c00241" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Uranga, Rabe von Pappenheim, Tittmann &amp; Mata, <em>J. Phys. Chem. B</em> 127, 7744–7754 (2023) —
+              <a href="https://doi.org/10.1021/acs.jpcb.3c03137" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Funk et al., <em>Nat. Commun.</em> 15, 136 (2024) —
+              <a href="https://doi.org/10.1038/s41467-023-44621-0" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Schrader et al., <em>Science</em> 353, 594–598 (2016) —
+              <a href="https://doi.org/10.1126/science.aaf8993" target="_blank" rel="noopener">DOI</a>
+              </li>
+
+            </ul>
+          </aside>
+        </div>
       </div>
     </section>
 
-    <section class="research-section">
-      <h2>Multicomponent Methods and Nuclear Quantum Effects</h2>
-      <p>
-        We develop and apply multicomponent quantum chemistry methods based on the
-        nuclear&ndash;electronic orbital (NEO) framework, in which selected nuclei —
-        typically protons — are treated quantum mechanically alongside the electrons.
-        This goes beyond the Born&ndash;Oppenheimer approximation and intrinsically
-        captures nuclear quantum effects such as zero-point energy, nuclear delocalization,
-        and anharmonicity, without requiring an explicit potential energy surface.
-      </p>
-      <p>
-        Key methodological contributions from the group include: local density fitting
-        for multicomponent methods (making NEO calculations computationally accessible);
-        adaptive geometry optimization of quantum nuclei positions; local electronic
-        correlation (PNO-based) in multicomponent MP2; density-fitted multicomponent DFT
-        for anharmonic zero-point energies; and multicomponent double-hybrid density
-        functional theory. Applications focus on predicting anharmonic vibrational
-        frequencies (especially O&ndash;H stretching shifts in hydrogen-bonded complexes),
-        conformational energetics where zero-point energy differences are decisive, and
-        proton dynamics. The methods are implemented in the
-        <a href="https://www.molpro.net/" target="_blank" rel="noopener">Molpro</a>
-        quantum chemistry package. This program builds on the group&rsquo;s longstanding
-        expertise in local correlation methods and extends it into a distinct new direction
-        for treating nuclear quantum effects directly at the wave function level.
-      </p>
-      <div class="key-publications">
-        <strong>Key publications:</strong>
-        <ul>
-          <li>Hasecke &amp; Mata, <em>J. Chem. Theory Comput.</em> 19, 8223–8233 (2023) —
-            <a href="https://doi.org/10.1021/acs.jctc.3c01055" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Hasecke &amp; Mata, <em>J. Phys. Chem. A</em> 128, 3205–3211 (2024) —
-            <a href="https://doi.org/10.1021/acs.jpca.4c00096" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Hasecke &amp; Mata, <em>J. Chem. Theory Comput.</em> 20, 9928–9938 (2024) —
-            <a href="https://doi.org/10.1021/acs.jctc.4c01059" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Hasecke, Breitenbach, Gimferrer, Oswald &amp; Mata, <em>J. Phys. Chem. A</em> 129, 3560–3566 (2025) —
-            <a href="https://doi.org/10.1021/acs.jpca.5c00382" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Hasecke &amp; Mata, <em>J. Chem. Theory Comput.</em> 21, 11509–11520 (2025) —
-            <a href="https://doi.org/10.1021/acs.jctc.5c01222" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Gimferrer, Hasecke, Bödecker &amp; Mata, <em>Chem. Sci.</em> 16, 11002–11011 (2025) —
-            <a href="https://doi.org/10.1039/D5SC02165K" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Mata, Werner &amp; Schütz, <em>J. Chem. Phys.</em> 128, 144106 (2008) —
-            <a href="https://doi.org/10.1063/1.2905220" target="_blank" rel="noopener">DOI</a>
-          </li>
-          <li>Feldt &amp; Mata, <em>J. Chem. Theory Comput.</em> 14, 5192–5202 (2018) —
-            <a href="https://doi.org/10.1021/acs.jctc.8b00727" target="_blank" rel="noopener">DOI</a>
-          </li>
-        </ul>
+    <section class="panel panel--subtle research-panel" id="reactivity" aria-labelledby="reactivity-h">
+      <div class="panel-inner">
+        <div class="topic-head" data-reveal>
+          <span class="topic-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8.4l3.12 1.8v3.6L6 15.6l-3.12-1.8v-3.6zM18 8.4l3.12 1.8v3.6L18 15.6l-3.12-1.8v-3.6z"/><path d="M10 10.5h4M10 13.5h4" stroke-dasharray="1 1.5"/></svg></span>
+          <div>
+            <p class="eyebrow">Research area</p>
+            <h2 id="reactivity-h" class="no-rule panel-title">Reactivity and Non-Covalent Interactions</h2>
+          </div>
+        </div>
+        <div class="topic-grid">
+          <div class="topic-text">
+              <p data-reveal>
+              We carry out collaborative projects examining reaction pathways and non-covalent
+              interactions using wave function theory methods in both gas phase and condensed
+              phases. A particular interest lies in London dispersion forces, which play a
+              critical role in the stabilization of chemical systems ranging from small molecular
+              clusters to large supramolecular assemblies. Recent work has examined how dispersion
+              can be purposefully controlled to tune reactivity and selectivity — a concept we
+              term &ldquo;aromatic tipping power&rdquo;.
+              </p>
+              <p data-reveal>
+              This work includes accurate computational benchmarking of non-covalent interaction
+              energies, studies of chirality recognition driven by dispersion forces, and
+              mechanistic investigations of transition metal catalyzed reactions. We collaborate
+              closely with experimental groups, particularly in the context of the
+              <a href="https://www.uni-goettingen.de/de/bench/560231.html" target="_blank" rel="noopener">BENCh RTG2455</a>
+              research training group and the <a href="https://qmbench.net/" target="_blank" rel="noopener">qmbench</a>
+              initiative. The group has organized and participated in community blind benchmarking
+              challenges — including HyDRA (vibrational spectroscopy of hydrates) and Fe-MAN
+              (organometallic reactivity) — to rigorously test computational methods against
+              experimental reference data.
+              </p>
+          </div>
+          <aside class="pub-card" data-reveal aria-label="Key publications">
+            <figure>
+              <a href="https://doi.org/10.1021/acs.accounts.3c00664" target="_blank" rel="noopener"><img src="images/tocs/10.1021_acs.accounts.3c00664.jpg" alt="Graphical abstract: London dispersion and aromatic tipping power" loading="lazy" width="360"></a>
+              <figcaption>Mata et al., <em>Acc. Chem. Res.</em> 57, 1077–1086 (2024)</figcaption>
+            </figure>
+            <h3>Key publications</h3>
+            <ul>
+              <li>Mata &amp; Suhm, <em>Angew. Chem. Int. Ed.</em> 56, 11011–11018 (2017) —
+              <a href="https://doi.org/10.1002/anie.201611308" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Aniban et al., <em>Phys. Chem. Chem. Phys.</em> 23, 12093–12104 (2021) —
+              <a href="https://doi.org/10.1039/d1cp01225h" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Fischer, Bödecker et al., <em>Phys. Chem. Chem. Phys.</em> 25, 22089–22102 (2023) —
+              <a href="https://doi.org/10.1039/D3CP01216F" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Mata, Zehnacker-Rentien &amp; Suhm, <em>Phys. Chem. Chem. Phys.</em> 25, 26415–26416 (2023) —
+              <a href="https://doi.org/10.1039/D3CP90186F" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Mata et al., <em>Acc. Chem. Res.</em> 57, 1077–1086 (2024) —
+              <a href="https://doi.org/10.1021/acs.accounts.3c00664" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Rahrt, Hein-Janke et al., <em>J. Phys. Chem. A</em> 128, 4663–4673 (2024) —
+              <a href="https://doi.org/10.1021/acs.jpca.4c01361" target="_blank" rel="noopener">DOI</a>
+              </li>
+
+            </ul>
+          </aside>
+        </div>
       </div>
     </section>
 
-    <section class="research-section">
-      <h2>Software and Benchmark Initiatives</h2>
-      <p>
-        Alongside method development, the group contributes software tools and community
-        benchmarking initiatives that bridge computation and experiment. The
-        <a href="https://qmbench.net/" target="_blank" rel="noopener">qmbench</a>
-        platform coordinates blind prediction challenges — including
-        <strong>HyDRA</strong> (vibrational spectroscopy of hydrates) and
-        <strong>Fe-MAN</strong> (organometallic reactivity) — in which computational
-        methods are tested against experimental reference data before results are revealed.
-        Multicomponent NEO methods are implemented in
-        <a href="https://www.molpro.net/" target="_blank" rel="noopener">Molpro</a>.
-        The <strong>chemcoord</strong> library provides automated handling of complex
-        molecular geometries in Z-matrix coordinates
-        (Weser, Hein-Janke &amp; Mata, <em>J. Comput. Chem.</em> 44, 710–726, 2023 —
-        <a href="https://doi.org/10.1002/jcc.27029" target="_blank" rel="noopener">DOI</a>).
-        The group also contributes to
-        <a href="https://www.nfdi4chem.de/" target="_blank" rel="noopener">NFDI4Chem</a>,
-        the national research data management infrastructure for chemistry.
-        Additional tools are available via the
-        <a href="https://github.com/cchembio" target="_blank" rel="noopener">group GitHub</a>.
-      </p>
+    <section class="panel panel--light research-panel" id="multicomponent" aria-labelledby="multicomponent-h">
+      <div class="panel-inner">
+        <div class="topic-head" data-reveal>
+          <span class="topic-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18"/><path d="M3 19c5 0 6-13 9-13s4 13 9 13"/><circle cx="12" cy="19" r="1.4" class="fill"/></svg></span>
+          <div>
+            <p class="eyebrow">Research area</p>
+            <h2 id="multicomponent-h" class="no-rule panel-title">Multicomponent Methods and Nuclear Quantum Effects</h2>
+          </div>
+        </div>
+        <div class="topic-grid">
+          <div class="topic-text">
+              <p data-reveal>
+              We develop and apply multicomponent quantum chemistry methods based on the
+              nuclear&ndash;electronic orbital (NEO) framework, in which selected nuclei —
+              typically protons — are treated quantum mechanically alongside the electrons.
+              This goes beyond the Born&ndash;Oppenheimer approximation and intrinsically
+              captures nuclear quantum effects such as zero-point energy, nuclear delocalization,
+              and anharmonicity, without requiring an explicit potential energy surface.
+              </p>
+              <p data-reveal>
+              Key methodological contributions from the group include: local density fitting
+              for multicomponent methods (making NEO calculations computationally accessible);
+              adaptive geometry optimization of quantum nuclei positions; local electronic
+              correlation (PNO-based) in multicomponent MP2; density-fitted multicomponent DFT
+              for anharmonic zero-point energies; and multicomponent double-hybrid density
+              functional theory. Applications focus on predicting anharmonic vibrational
+              frequencies (especially O&ndash;H stretching shifts in hydrogen-bonded complexes),
+              conformational energetics where zero-point energy differences are decisive, and
+              proton dynamics. The methods are implemented in the
+              <a href="https://www.molpro.net/" target="_blank" rel="noopener">Molpro</a>
+              quantum chemistry package. This program builds on the group&rsquo;s longstanding
+              expertise in local correlation methods and extends it into a distinct new direction
+              for treating nuclear quantum effects directly at the wave function level.
+              </p>
+          </div>
+          <aside class="pub-card" data-reveal aria-label="Key publications">
+            <figure>
+              <a href="https://doi.org/10.1021/acs.jctc.4c01059" target="_blank" rel="noopener"><img src="images/tocs/10.1021_acs.jctc.4c01059.jpg" alt="Graphical abstract: multicomponent quantum chemistry" loading="lazy" width="360"></a>
+              <figcaption>Hasecke &amp; Mata, <em>J. Chem. Theory Comput.</em> 20, 9928–9938 (2024)</figcaption>
+            </figure>
+            <h3>Key publications</h3>
+            <ul>
+              <li>Hasecke &amp; Mata, <em>J. Chem. Theory Comput.</em> 19, 8223–8233 (2023) —
+              <a href="https://doi.org/10.1021/acs.jctc.3c01055" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Hasecke &amp; Mata, <em>J. Phys. Chem. A</em> 128, 3205–3211 (2024) —
+              <a href="https://doi.org/10.1021/acs.jpca.4c00096" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Hasecke &amp; Mata, <em>J. Chem. Theory Comput.</em> 20, 9928–9938 (2024) —
+              <a href="https://doi.org/10.1021/acs.jctc.4c01059" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Hasecke, Breitenbach, Gimferrer, Oswald &amp; Mata, <em>J. Phys. Chem. A</em> 129, 3560–3566 (2025) —
+              <a href="https://doi.org/10.1021/acs.jpca.5c00382" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Hasecke &amp; Mata, <em>J. Chem. Theory Comput.</em> 21, 11509–11520 (2025) —
+              <a href="https://doi.org/10.1021/acs.jctc.5c01222" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Gimferrer, Hasecke, Bödecker &amp; Mata, <em>Chem. Sci.</em> 16, 11002–11011 (2025) —
+              <a href="https://doi.org/10.1039/D5SC02165K" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Mata, Werner &amp; Schütz, <em>J. Chem. Phys.</em> 128, 144106 (2008) —
+              <a href="https://doi.org/10.1063/1.2905220" target="_blank" rel="noopener">DOI</a>
+              </li>
+              <li>Feldt &amp; Mata, <em>J. Chem. Theory Comput.</em> 14, 5192–5202 (2018) —
+              <a href="https://doi.org/10.1021/acs.jctc.8b00727" target="_blank" rel="noopener">DOI</a>
+              </li>
+
+            </ul>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel panel--dark research-panel" id="software" aria-labelledby="software-h">
+      <div class="panel-inner">
+        <div class="topic-head" data-reveal>
+          <span class="topic-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20v-6h3v6M10.5 20V9h3v11M16 20v-8h3v8"/><path d="M3 7.5h18" stroke-dasharray="1.5 2"/></svg></span>
+          <div>
+            <p class="eyebrow">Research area</p>
+            <h2 id="software-h" class="no-rule panel-title">Software and Benchmark Initiatives</h2>
+          </div>
+        </div>
+        <div class="topic-grid">
+          <div class="topic-text">
+              <p data-reveal>
+              Alongside method development, the group contributes software tools and community
+              benchmarking initiatives that bridge computation and experiment. The
+              <a href="https://qmbench.net/" target="_blank" rel="noopener">qmbench</a>
+              platform coordinates blind prediction challenges — including
+              <strong>HyDRA</strong> (vibrational spectroscopy of hydrates) and
+              <strong>Fe-MAN</strong> (organometallic reactivity) — in which computational
+              methods are tested against experimental reference data before results are revealed.
+              Multicomponent NEO methods are implemented in
+              <a href="https://www.molpro.net/" target="_blank" rel="noopener">Molpro</a>.
+              The <strong>chemcoord</strong> library provides automated handling of complex
+              molecular geometries in Z-matrix coordinates
+              (Weser, Hein-Janke &amp; Mata, <em>J. Comput. Chem.</em> 44, 710–726, 2023 —
+              <a href="https://doi.org/10.1002/jcc.27029" target="_blank" rel="noopener">DOI</a>).
+              The group also contributes to
+              <a href="https://www.nfdi4chem.de/" target="_blank" rel="noopener">NFDI4Chem</a>,
+              the national research data management infrastructure for chemistry.
+              Additional tools are available via the
+              <a href="https://github.com/cchembio" target="_blank" rel="noopener">group GitHub</a>.
+              </p>
+          </div>
+          <aside class="pub-card" data-reveal aria-label="Reference">
+            <figure>
+              <a href="https://doi.org/10.1002/jcc.27029" target="_blank" rel="noopener"><img src="images/tocs/10.1002_jcc.27029.jpg" alt="Graphical abstract: the chemcoord library" loading="lazy" width="360"></a>
+              <figcaption>Weser, Hein-Janke &amp; Mata, <em>J. Comput. Chem.</em> 44, 710–726 (2023)</figcaption>
+            </figure>
+          </aside>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -236,5 +323,6 @@
   </footer>
 
   <script src="js/main.js"></script>
+  <script src="js/landing.js?v=2" defer></script>
 </body>
 </html>
