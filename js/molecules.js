@@ -1,6 +1,8 @@
-// Landing page: stylised molecules drifting and reacting (thin-line canvas art).
-// Diatomics A–B collide and exchange partners (AB + CD -> AC + BD); the new
-// bond flashes gold. Spectators (benzene, water, CO2) just drift and bounce.
+// Landing page: phenol in water with a Grotthuss-type proton relay.
+// Thin-line canvas drawing. The phenol O–H proton hops onto a hydrogen-bonded
+// wire of water molecules; each water passes on a *different* proton to the
+// next one (hydronium "+" travels along the wire), then the relay runs back
+// and phenol is reprotonated. Bulk water jiggles around it.
 // Pauses when off-screen or in a background tab; static under reduced motion.
 (function () {
   'use strict';
@@ -11,237 +13,232 @@
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var BLUE = '#003d73', GOLD = '#c8a951';
-  var LINE = 1.25;
-  var BOND = 24;                       // diatomic bond length (px)
-  var RAD = { A: 7.5, B: 4.5, O: 7, C: 0, H: 4, c: 6 };
+  var REF = 440;               // composition is laid out in a REF x REF box
+  var OH = 15;                 // O–H bond length (centre to centre)
+  var R_O = 6.5, R_H = 3.8;
+  var DEG = Math.PI / 180;
 
-  var W = 0, H = 0, dpr = 1, S = 1;
-  var mols = [];
-  var running = false, visible = false, last = 0;
+  // Hydrogen-bonded wire: index 0 = phenol O, 1..n = water O (reference coords)
+  var WIRE = [[128, 250], [182, 220], [236, 240], [290, 206], [344, 226]];
+  var N = WIRE.length - 1;     // number of hops
+
+  // Timeline (seconds)
+  var T_CALM = 2.2, T_HOP = 0.75, T_GAP = 0.35, T_HOLD = 1.8;
+  var seq = [], cycle = 0;
+  (function buildTimeline() {
+    var t = T_CALM, k;
+    for (k = 0; k < N; k++) { seq.push({ k: k, to: 1, t0: t }); t += T_HOP + T_GAP; }
+    t += T_HOLD;
+    for (k = N - 1; k >= 0; k--) { seq.push({ k: k, to: 0, t0: t }); t += T_HOP + T_GAP; }
+    cycle = t + T_HOLD;
+  }());
+
+  var W = 0, H = 0, dpr = 1, S = 1, RW = REF, RH = REF, DX = 0, DY = 0;
+  var bulk = [], phase = [];
+  var running = false, visible = false, t0 = 0, tNow = 0;
 
   function rand(a, b) { return a + Math.random() * (b - a); }
-
-  // ---------------------------------------------------------------- builders
-  function base(x, y) {
-    var ang = rand(0, Math.PI * 2), sp = rand(14, 28);
-    return {
-      x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
-      a: rand(0, Math.PI * 2), va: rand(-0.35, 0.35),
-      atoms: [], bonds: [], ring: 0, R: 16, diatomic: false,
-      len: BOND, flash: 0, cool: rand(0.5, 2)
-    };
-  }
-  function diatomic(x, y, k1, k2) {
-    var m = base(x, y);
-    m.diatomic = true;
-    m.atoms = [{ k: k1, lx: -BOND / 2, ly: 0 }, { k: k2, lx: BOND / 2, ly: 0 }];
-    m.bonds = [[0, 1, 1]];
-    m.R = BOND / 2 + 8;
-    return m;
-  }
-  function water(x, y) {
-    var m = base(x, y), t = 52 * Math.PI / 180, L = 19;
-    m.atoms = [{ k: 'O', lx: 0, ly: -4 },
-               { k: 'H', lx: -Math.sin(t) * L, ly: Math.cos(t) * L - 4 },
-               { k: 'H', lx: Math.sin(t) * L, ly: Math.cos(t) * L - 4 }];
-    m.bonds = [[0, 1, 1], [0, 2, 1]];
-    m.R = 20;
-    return m;
-  }
-  function co2(x, y) {
-    var m = base(x, y);
-    m.atoms = [{ k: 'O', lx: -25, ly: 0 }, { k: 'c', lx: 0, ly: 0 }, { k: 'O', lx: 25, ly: 0 }];
-    m.bonds = [[0, 1, 2], [1, 2, 2]];
-    m.R = 32;
-    return m;
-  }
-  function benzene(x, y) {
-    var m = base(x, y), r = 20;
-    for (var i = 0; i < 6; i++) {
-      var t = i * Math.PI / 3 + Math.PI / 6;
-      m.atoms.push({ k: 'C', lx: Math.cos(t) * r, ly: Math.sin(t) * r });
-      m.bonds.push([i, (i + 1) % 6, 1]);
-    }
-    m.ring = 11.5;                     // aromatic circle
-    m.R = 24;
-    m.va *= 0.6;
-    return m;
-  }
+  function rot(v, a) { var c = Math.cos(a), s = Math.sin(a); return [v[0] * c - v[1] * s, v[0] * s + v[1] * c]; }
+  function unit(a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; }
+  function add(p, v, k) { return [p[0] + v[0] * k, p[1] + v[1] * k]; }
+  function ease(x) { return x * x * (3 - 2 * x); }
 
   // ---------------------------------------------------------------- setup
-  function populate() {
-    mols = [];
-    var area = W * H;
-    var nDi = Math.max(6, Math.min(11, Math.round(area / 20000)));
-    var makers = [benzene, water, co2];
-    if (area > 160000) makers.push(water);
-    var kinds = [['A', 'A'], ['B', 'B'], ['A', 'B']];
-    for (var i = 0; i < nDi + makers.length; i++) {
-      var m, tries = 0, x, y, ok;
-      do {
-        x = rand(40, W - 40); y = rand(40, H - 40); ok = true;
-        for (var j = 0; j < mols.length; j++) {
-          var dx = mols[j].x - x, dy = mols[j].y - y;
-          if (dx * dx + dy * dy < 60 * 60) { ok = false; break; }
-        }
-      } while (!ok && ++tries < 40);
-      if (i < makers.length) m = makers[i](x, y);
-      else { var k = kinds[i % 3]; m = diatomic(x, y, k[0], k[1]); }
-      mols.push(m);
+  function setup() {
+    phase = WIRE.map(function () { return [rand(0, 6.3), rand(0, 6.3), rand(1.3, 2.1), rand(1.1, 1.9)]; });
+    bulk = [];
+    var avoid = WIRE.map(function (p) { return [p[0] + DX, p[1] + DY]; });
+    var ph = phenolGeom(avoid[0], unit(avoid[0], avoid[1]));
+    avoid = avoid.concat(ph.ring, [ph.c]);
+    var target = Math.round(RW * RH / (REF * REF) * 21);
+    var tries = 0;
+    while (bulk.length < target && tries++ < 3000) {
+      var p = [rand(10, RW - 10), rand(10, RH - 10)], ok = true, i;
+      for (i = 0; i < avoid.length && ok; i++) if (Math.hypot(p[0] - avoid[i][0], p[1] - avoid[i][1]) < 40) ok = false;
+      for (i = 0; i < bulk.length && ok; i++) if (Math.hypot(p[0] - bulk[i].x, p[1] - bulk[i].y) < 41) ok = false;
+      if (ok) bulk.push({ x: p[0], y: p[1], a: rand(0, 6.3), va: rand(-0.25, 0.25),
+                          ph: [rand(0, 6.3), rand(0, 6.3)], w: [rand(0.25, 0.5), rand(0.25, 0.5)] });
     }
   }
 
   function resize() {
     var r = canvas.getBoundingClientRect();
-    S = r.width > 420 ? 1.25 : 1;      // draw a bit larger on wide stages
-    var nW = Math.max(1, r.width / S), nH = Math.max(1, r.height / S);
+    W = Math.max(1, r.width); H = Math.max(1, r.height);
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(nW * dpr);
-    canvas.height = Math.round(nH * dpr);
-    if (!mols.length || !W) { W = nW; H = nH; populate(); }
-    else {
-      mols.forEach(function (m) { m.x *= nW / W; m.y *= nH / H; });
-      W = nW; H = nH;
-    }
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    S = Math.min(W, H) / REF * (W < 500 ? 1.3 : 1.42);
+    RW = W / S; RH = H / S;
+    DX = (RW - REF) / 2; DY = (RH - REF) / 2;
+    setup();
     draw();
   }
 
-  // ---------------------------------------------------------------- physics
-  function world(m) {
-    var c = Math.cos(m.a), s = Math.sin(m.a);
-    return m.atoms.map(function (at) {
-      return { k: at.k, x: m.x + at.lx * c - at.ly * s, y: m.y + at.lx * s + at.ly * c };
+  // ---------------------------------------------------------------- state
+  // s[k] in [0,1]: bridge proton k sits on O_k (0) or has hopped to O_{k+1} (1)
+  function hopState(t) {
+    var s = [], k;
+    for (k = 0; k < N; k++) s.push(0);
+    var tc = t % cycle;
+    for (var i = 0; i < seq.length; i++) {
+      var e = seq[i];
+      if (tc < e.t0) break;
+      var from = 1 - e.to;
+      s[e.k] = tc >= e.t0 + T_HOP ? e.to : from + (e.to - from) * ease((tc - e.t0) / T_HOP);
+    }
+    return s;
+  }
+
+  function wirePos(t) {
+    return WIRE.map(function (p, i) {
+      var q = phase[i], A = 2.2;
+      return [p[0] + DX + A * Math.sin(t * q[2] + q[0]), p[1] + DY + A * Math.cos(t * q[3] + q[1])];
     });
   }
 
-  function react(i, j) {
-    var m1 = mols[i], m2 = mols[j];
-    var p = world(m1), q = world(m2);
-    var d = function (u, v) { return Math.hypot(u.x - v.x, u.y - v.y); };
-    var pairs = d(p[0], q[0]) + d(p[1], q[1]) < d(p[0], q[1]) + d(p[1], q[0])
-      ? [[p[0], q[0]], [p[1], q[1]]] : [[p[0], q[1]], [p[1], q[0]]];
-    var vx = (m1.vx + m2.vx) / 2, vy = (m1.vy + m2.vy) / 2;
-    var prods = pairs.map(function (pr) {
-      var n = diatomic((pr[0].x + pr[1].x) / 2, (pr[0].y + pr[1].y) / 2, pr[0].k, pr[1].k);
-      n.a = Math.atan2(pr[1].y - pr[0].y, pr[1].x - pr[0].x);
-      n.len = Math.max(8, d(pr[0], pr[1]));
-      n.flash = 1;
-      n.cool = 2.5;
-      return n;
-    });
-    // push the two products apart
-    var dx = prods[1].x - prods[0].x, dy = prods[1].y - prods[0].y;
-    var L = Math.hypot(dx, dy) || 1, kick = rand(16, 26);
-    prods[0].vx = vx - dx / L * kick; prods[0].vy = vy - dy / L * kick;
-    prods[1].vx = vx + dx / L * kick; prods[1].vy = vy + dy / L * kick;
-    mols[i] = prods[0];
-    mols[j] = prods[1];
-  }
-
-  function step(dt) {
-    var i, j, m;
-    for (i = 0; i < mols.length; i++) {
-      m = mols[i];
-      m.x += m.vx * dt; m.y += m.vy * dt; m.a += m.va * dt;
-      if (m.cool > 0) m.cool -= dt;
-      if (m.flash > 0) m.flash = Math.max(0, m.flash - dt / 1.6);
-      if (m.diatomic) {
-        m.len += (BOND - m.len) * Math.min(1, dt * 3);
-        m.atoms[0].lx = -m.len / 2; m.atoms[1].lx = m.len / 2;
-      }
-      var pad = 6;
-      if (m.x < m.R + pad && m.vx < 0) m.vx = -m.vx;
-      if (m.x > W - m.R - pad && m.vx > 0) m.vx = -m.vx;
-      if (m.y < m.R + pad && m.vy < 0) m.vy = -m.vy;
-      if (m.y > H - m.R - pad && m.vy > 0) m.vy = -m.vy;
-      // keep speeds in a calm band
-      var sp = Math.hypot(m.vx, m.vy);
-      if (sp > 40) { m.vx *= 40 / sp; m.vy *= 40 / sp; }
-      else if (sp < 10 && sp > 0) { m.vx *= 10 / sp; m.vy *= 10 / sp; }
-    }
-    for (i = 0; i < mols.length; i++) {
-      for (j = i + 1; j < mols.length; j++) {
-        var a = mols[i], b = mols[j];
-        var dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy), min = a.R + b.R;
-        if (dist >= min || dist === 0) continue;
-        var nx = dx / dist, ny = dy / dist;
-        var rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
-        if (rel <= 0) continue;                    // already separating
-        if (a.diatomic && b.diatomic && a.cool <= 0 && b.cool <= 0 && Math.random() < 0.75) {
-          react(i, j);
-          continue;
-        }
-        a.vx -= rel * nx; a.vy -= rel * ny;        // equal-mass elastic bounce
-        b.vx += rel * nx; b.vy += rel * ny;
-        a.va += rand(-0.2, 0.2); b.va += rand(-0.2, 0.2);
-        a.va = Math.max(-0.6, Math.min(0.6, a.va));
-        b.va = Math.max(-0.6, Math.min(0.6, b.va));
-      }
-    }
+  function phenolGeom(o, u0) {
+    var dC = rot(u0, 122 * DEG);              // C–O–H angle ~ 110–120°
+    var c = add(o, dC, 23);                   // ipso carbon
+    var R = 21, centre = add(c, dC, R);
+    var th0 = Math.atan2(-dC[1], -dC[0]);
+    var ring = [];
+    for (var k = 0; k < 6; k++) ring.push([centre[0] + R * Math.cos(th0 + k * 60 * DEG), centre[1] + R * Math.sin(th0 + k * 60 * DEG)]);
+    return { c: c, centre: centre, ring: ring };
   }
 
   // ---------------------------------------------------------------- drawing
-  function line(x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+  function seg(a, b, ra, rb, dashed) {
+    var u = unit(a, b), L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (L <= ra + rb + 1) return;
+    ctx.setLineDash(dashed ? [2 / S, 3 / S] : []);
+    ctx.beginPath();
+    ctx.moveTo(a[0] + u[0] * ra, a[1] + u[1] * ra);
+    ctx.lineTo(b[0] - u[0] * rb, b[1] - u[1] * rb);
+    ctx.stroke();
+  }
+  function circle(p, r) { ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI * 2); ctx.stroke(); }
+  function sign(p, plus, alpha) {
+    if (alpha < 0.02) return;
+    var L = 3.2;
+    ctx.globalAlpha = alpha; ctx.strokeStyle = GOLD; ctx.lineWidth = 1.6 / S; ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(p[0] - L, p[1]); ctx.lineTo(p[0] + L, p[1]);
+    if (plus) { ctx.moveTo(p[0], p[1] - L); ctx.lineTo(p[0], p[1] + L); }
+    ctx.stroke();
+    ctx.lineWidth = 1.2 / S;
+  }
 
-  function drawMol(m) {
-    var w = world(m), f = m.flash;
-    ctx.lineWidth = LINE;
-    // bonds
-    m.bonds.forEach(function (b) {
-      var p = w[b[0]], q = w[b[1]];
-      var dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy) || 1;
-      var ux = dx / L, uy = dy / L, r1 = RAD[p.k] + 2, r2 = RAD[q.k] + 2;
-      if (L <= r1 + r2) return;
-      var x1 = p.x + ux * r1, y1 = p.y + uy * r1, x2 = q.x - ux * r2, y2 = q.y - uy * r2;
-      ctx.strokeStyle = BLUE; ctx.globalAlpha = 0.55;
-      if (b[2] === 2) {
-        var ox = -uy * 2.2, oy = ux * 2.2;
-        line(x1 + ox, y1 + oy, x2 + ox, y2 + oy);
-        line(x1 - ox, y1 - oy, x2 - ox, y2 - oy);
-      } else line(x1, y1, x2, y2);
-      if (f > 0) {                                  // freshly formed bond glows gold
-        ctx.strokeStyle = GOLD; ctx.globalAlpha = f; ctx.lineWidth = LINE + 1.4 * f;
-        line(x1, y1, x2, y2);
-        ctx.lineWidth = LINE;
-      }
-    });
-    if (m.ring) {
-      ctx.strokeStyle = BLUE; ctx.globalAlpha = 0.45;
-      ctx.beginPath(); ctx.arc(m.x, m.y, m.ring, 0, Math.PI * 2); ctx.stroke();
-    }
-    // atoms
-    w.forEach(function (p) {
-      var r = RAD[p.k];
-      if (!r) return;
-      ctx.strokeStyle = f > 0.05 ? GOLD : BLUE;
-      ctx.globalAlpha = f > 0.05 ? 0.5 + 0.4 * f : 0.7;
-      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke();
-      if (p.k === 'A' || p.k === 'c') {           // tiny nucleus dot to tell elements apart
-        ctx.fillStyle = BLUE; ctx.globalAlpha = 0.6;
-        ctx.beginPath(); ctx.arc(p.x, p.y, 1.4, 0, Math.PI * 2); ctx.fill();
-      }
-    });
-    // expanding ring where the reaction happened
-    if (f > 0) {
-      ctx.strokeStyle = GOLD; ctx.globalAlpha = f * 0.5;
-      ctx.beginPath(); ctx.arc(m.x, m.y, 14 + (1 - f) * 34, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
+  function drawWater(o, hs, alpha) {
+    ctx.strokeStyle = BLUE; ctx.globalAlpha = alpha;
+    circle(o, R_O);
+    hs.forEach(function (h) { circle(h, R_H); seg(o, h, R_O, R_H, false); });
   }
 
   function draw() {
+    var t = tNow;
     ctx.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
-    ctx.clearRect(0, 0, W, H);
+    ctx.clearRect(0, 0, RW, RH);
     ctx.lineCap = 'round';
-    for (var i = 0; i < mols.length; i++) drawMol(mols[i]);
+    ctx.lineWidth = 1.2 / S;
+
+    var O = wirePos(t), s = hopState(t), k, i;
+
+    // ---- bulk water
+    var bulkO = [], bulkH = [];
+    bulk.forEach(function (b) {
+      var o = [b.x + 8 * Math.sin(t * b.w[0] + b.ph[0]), b.y + 8 * Math.cos(t * b.w[1] + b.ph[1])];
+      var a = b.a + b.va * t, d = [Math.cos(a), Math.sin(a)];
+      var h1 = add(o, rot(d, 52 * DEG), OH), h2 = add(o, rot(d, -52 * DEG), OH);
+      bulkO.push(o); bulkH.push([h1, h2]);
+      drawWater(o, [h1, h2], 0.32);
+    });
+    // hydrogen bonds in the bulk (H···O closer than ~2 Å scaled)
+    var allO = bulkO.concat(O);
+    ctx.strokeStyle = BLUE; ctx.globalAlpha = 0.22;
+    bulkH.forEach(function (pair, bi) {
+      pair.forEach(function (h) {
+        for (var j = 0; j < allO.length; j++) {
+          if (j === bi) continue;
+          if (Math.hypot(h[0] - allO[j][0], h[1] - allO[j][1]) < 30) { seg(h, allO[j], R_H, R_O, true); break; }
+        }
+      });
+    });
+
+    // ---- wire geometry
+    var u = [];                                 // unit vectors O_k -> O_{k+1}
+    for (k = 0; k < N; k++) u.push(unit(O[k], O[k + 1]));
+
+    // ---- phenol (skeletal ring + O)
+    var ph = phenolGeom(O[0], u[0]);
+    ctx.strokeStyle = BLUE; ctx.globalAlpha = 0.85; ctx.setLineDash([]);
+    ctx.beginPath();
+    ph.ring.forEach(function (p, j) { if (j) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+    ctx.closePath(); ctx.stroke();
+    [[1, 2], [3, 4], [5, 0]].forEach(function (e) {   // Kekulé double bonds, drawn inside
+      var a = ph.ring[e[0]], b = ph.ring[e[1]];
+      var ia = add(a, unit(a, ph.centre), 4.2), ib = add(b, unit(b, ph.centre), 4.2);
+      var m = unit(ia, ib), L = Math.hypot(ib[0] - ia[0], ib[1] - ia[1]);
+      ctx.beginPath(); ctx.moveTo(ia[0] + m[0] * L * 0.12, ia[1] + m[1] * L * 0.12);
+      ctx.lineTo(ib[0] - m[0] * L * 0.12, ib[1] - m[1] * L * 0.12); ctx.stroke();
+    });
+    seg(ph.c, O[0], 0, R_O, false);
+    circle(O[0], R_O);
+
+    // ---- wire waters: O atoms + the H atoms that never hop
+    // Inner waters: the free H points to the convex side of the bend, away from
+    // both wire bonds. The last water keeps two H pointing out into the bulk.
+    var plusAt = [];
+    for (i = 1; i <= N; i++) {
+      var back = [-u[i - 1][0], -u[i - 1][1]], own = [];
+      if (i < N) {
+        var bis = [back[0] + u[i][0], back[1] + u[i][1]], bl = Math.hypot(bis[0], bis[1]);
+        bis = bl > 0.05 ? [bis[0] / bl, bis[1] / bl] : rot(u[i], 90 * DEG);
+        own.push(add(O[i], bis, -OH));                       // free H, convex side
+        plusAt.push(add(O[i], bis, 15));                      // "+" on the concave side
+      } else {
+        own.push(add(O[i], rot(back, 125 * DEG), OH), add(O[i], rot(back, -125 * DEG), OH));
+        plusAt.push(add(O[i], rot(back, 180 * DEG), 19));
+      }
+      ctx.strokeStyle = BLUE; ctx.globalAlpha = 0.85;
+      circle(O[i], R_O);
+      own.forEach(function (h) { circle(h, R_H); seg(O[i], h, R_O, R_H, false); });
+    }
+
+    // ---- bridge protons (the ones that hop)
+    for (k = 0; k < N; k++) {
+      var sk = s[k];
+      var onDonor = add(O[k], u[k], OH), onAcc = add(O[k + 1], u[k], -OH);
+      var hp = [onDonor[0] + (onAcc[0] - onDonor[0]) * sk, onDonor[1] + (onAcc[1] - onDonor[1]) * sk];
+      var act = Math.min(1, sk * (1 - sk) * 4 * 1.4);         // 1 mid-hop, 0 at rest
+      // covalent (solid) to the owner, H-bond (dotted) to the other O, cross-fading
+      ctx.strokeStyle = BLUE;
+      ctx.globalAlpha = 0.85 * (1 - sk); seg(O[k], hp, R_O, R_H, false);
+      ctx.globalAlpha = 0.6 * sk;        seg(hp, O[k], R_H, R_O, true);
+      ctx.globalAlpha = 0.85 * sk;       seg(O[k + 1], hp, R_O, R_H, false);
+      ctx.globalAlpha = 0.6 * (1 - sk);  seg(hp, O[k + 1], R_H, R_O, true);
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 0.85; ctx.strokeStyle = act > 0.05 ? GOLD : BLUE;
+      ctx.lineWidth = (1.2 + 1.2 * act) / S;
+      circle(hp, R_H);
+      ctx.lineWidth = 1.2 / S;
+      if (act > 0.05) {                                       // soft halo on the moving proton
+        ctx.globalAlpha = 0.35 * act; circle(hp, R_H + 4);
+      }
+    }
+
+    // ---- charges: phenoxide "−", hydronium "+"
+    sign(add(O[0], rot(u[0], -100 * DEG), 14), false, s[0]);
+    for (i = 1; i <= N; i++) {
+      var excess = s[i - 1] - (i < N ? s[i] : 0);
+      sign(plusAt[i - 1], true, Math.max(0, excess));
+    }
+    ctx.globalAlpha = 1;
+    ctx.setLineDash([]);
   }
 
   // ---------------------------------------------------------------- loop
-  function frame(t) {
+  function frame(now) {
     if (!running) return;
-    var dt = Math.min((t - last) / 1000, 0.05);
-    last = t;
-    step(dt);
+    tNow = (now - t0) / 1000;
     draw();
     requestAnimationFrame(frame);
   }
@@ -249,11 +246,12 @@
     var want = !reduce && visible && !document.hidden;
     if (want && !running) {
       running = true;
-      last = performance.now();
+      t0 = performance.now() - tNow * 1000;     // resume where it paused
       requestAnimationFrame(frame);
     } else if (!want) running = false;
   }
 
+  if (reduce) tNow = T_CALM + 1.5 * (T_HOP + T_GAP) + T_HOP;   // static frame: proton mid-relay
   resize();
   if ('ResizeObserver' in window) new ResizeObserver(resize).observe(canvas);
   else window.addEventListener('resize', resize);

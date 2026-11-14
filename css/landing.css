@@ -190,8 +190,8 @@ html.landing-page {
   height: min(62vh, 540px);
   min-height: 300px;
   /* molecules dissolve towards the edges instead of hitting a hard border */
-  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%);
-          mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, transparent 100%);
+          mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, transparent 100%);
 }
 .landing .molecule-stage canvas {
   position: absolute;
