@@ -69,6 +69,14 @@ h1 .formula { display: block; margin-top: 4px; font-size: 17px; font-weight: 600
 #cplot svg { cursor: default; }
 #cplot svg:hover { cursor: ns-resize; }
 
+/* Satisfaction pulse effect - flashes on each beat */
+#right.pulse {
+  transition: background-color 0.08s ease-out;
+}
+#right.pulse-flash {
+  background-color: rgba(220, 20, 60, 0.15) !important;  /* crimson flash */
+}
+
 /* Satisfaction button */
 #satisfaction-btn {
   display: block;
@@ -308,12 +316,22 @@ function playSatisfactionLoop() {
   if (!satisfactionMode) return;
   
   const startTime = Date.now();
+  const rightPanel = $('right');
+  
+  // Trigger visual pulse on right panel
+  function triggerPulse() {
+    if (!satisfactionMode || !rightPanel) return;
+    rightPanel.classList.add('pulse-flash');
+    setTimeout(() => {
+      if (rightPanel) rightPanel.classList.remove('pulse-flash');
+    }, 80);
+  }
   
   function scheduleNote(note, index) {
     const noteTime = note.start;
     const noteDuration = note.dur;
     
-    // Schedule note on
+    // Schedule note on + visual pulse
     setTimeout(() => {
       if (!satisfactionMode || !isPlaying) return;
       cfg.f = note.f;
@@ -324,6 +342,8 @@ function playSatisfactionLoop() {
       if (audioGain) {
         audioGain.gain.setTargetAtTime(masterVolume * 0.3, audioCtx.currentTime, 0.01);
       }
+      // Trigger visual pulse
+      triggerPulse();
     }, noteTime);
     
     // Schedule note off (create gap for rhythm)
