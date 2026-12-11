@@ -133,13 +133,13 @@ h1 .formula .def { font-size: 0.85em; font-weight: 500; opacity: 0.75; }
   </div>
 
   <h1>Fourier-Reihen
-    <span class="formula">f(t) = a₀ + Σ<sub>n</sub> [aₙ cos(nωt) + bₙ sin(nωt)]<br><span class="def">ω = 2π/T</span></span>
+    <span class="formula">f(t) = a₀/2 + Σ<sub>n</sub> [aₙ cos(nω₀t) + bₙ sin(nω₀t)]<br><span class="def">ω₀ = 2π/T</span></span>
   </h1>
 
   <p class="intro">
     Jede periodische Funktion lässt sich als Summe von Sinus- und Kosinus-Termen
     (Harmonische) schreiben. Die Koeffizienten <b>aₙ</b> und <b>bₙ</b> bestimmen,
-    wie stark jede Frequenz <b>n·ω</b> vertreten ist — unten mit der Maus einstellen
+    wie stark jede Frequenz <b>n·ω₀</b> vertreten ist — unten mit der Maus einstellen
     (Balken ziehen), oder die Kurve oben direkt von Hand einzeichnen.
   </p>
 
@@ -168,11 +168,11 @@ h1 .formula .def { font-size: 0.85em; font-weight: 500; opacity: 0.75; }
       direkt in den Koeffizienten-Balken gezeigt.</p>
 
     <div class="ctl-row">
-      <label class="ctl-lbl" for="freq-sl">Grundfrequenz ω <small>(rad/s)</small></label>
+      <label class="ctl-lbl" for="freq-sl">Grundfrequenz ω₀ <small>(rad/s)</small></label>
       <span class="ctl-val" id="freq-val">628.3 <small>rad/s</small></span>
     </div>
-    <input type="range" id="freq-sl" min="125.66" max="2764.60" step="0.1" value="628.32" aria-label="Grundfrequenz omega in rad/s">
-    <p class="note">Nur die Zeitachse (und damit die Periodenlänge T = 2π/ω) ändert sich —
+    <input type="range" id="freq-sl" min="125.66" max="2764.60" step="0.1" value="628.32" aria-label="Grundfrequenz omega_0 in rad/s">
+    <p class="note">Nur die Zeitachse (und damit die Periodenlänge T = 2π/ω₀) ändert sich —
       die Koeffizienten bleiben unverändert.</p>
 
     <div class="ctl-row">
@@ -183,12 +183,13 @@ h1 .formula .def { font-size: 0.85em; font-weight: 500; opacity: 0.75; }
   </div>
 
   <div class="card">
-    <span class="card-label">Mittelwert a₀</span>
+    <span class="card-label">Gleichanteil a₀/2</span>
     <div class="ctl-row" style="margin-top:0">
-      <span class="ctl-lbl" for="a0-sl">Gleichanteil (DC)</span>
+      <span class="ctl-lbl" for="a0-sl">Mittelwert (DC)</span>
       <span class="ctl-val" id="a0-val">0,00</span>
     </div>
-    <input type="range" id="a0-sl" min="-1" max="1" step="0.01" value="0" aria-label="Mittelwert a₀">
+    <input type="range" id="a0-sl" min="-1" max="1" step="0.01" value="0" aria-label="Mittelwert a₀/2">
+    <p class="note">Der Koeffizient in der Reihe ist a₀ = 2 · Mittelwert.</p>
   </div>
 
   <div class="callout">
