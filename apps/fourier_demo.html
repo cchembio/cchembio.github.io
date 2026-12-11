@@ -722,7 +722,10 @@ function updateAudio() {
     }
   });
   
-  audioOscillators = newOscillators.filter(o => o.gain.gain.value > 0.001);
+  // Keep tracking all oscillators (incl. silent ones): gain.gain.value is
+  // stale after setTargetAtTime(), and dropping tracked oscillators here
+  // would create duplicates on the next update.
+  audioOscillators = newOscillators;
   lastAudioN = cfg.N;
 }
 
@@ -906,6 +909,9 @@ function applyPreset(name) {
     noise: 'Rauschen'
   };
   announce(`${presetNames[name] || name} Voreinstellung geladen, ${cfg.N} Harmonische`);
+  
+  // Update the sound in real-time if playing
+  if (isPlaying) updateAudio();
   
   renderAll();
 }
@@ -1174,6 +1180,8 @@ $('cplot').addEventListener('pointermove', e => {
     measure();
     drawCplot();
     drawFplot();
+    // Update the sound in real-time while dragging
+    if (isPlaying) updateAudio();
   } else {
     const n = barIndex(p.x, p.y);
     const h = n || null;
@@ -1213,6 +1221,8 @@ function finishDraw() {
     dftFromDrawn();
     activePreset = null;
     setActiveButton();
+    // Update the sound in real-time with the recomputed coefficients
+    if (isPlaying) updateAudio();
   }
   drag = null;
   renderAll();
@@ -1262,6 +1272,9 @@ $('terms-sl').addEventListener('input', e => {
     if (isPlaying) {
       updateAudio();
     }
+  } else if (isPlaying) {
+    // Normal playback: update audio in real-time (harmonics added/removed)
+    updateAudio();
   }
   
   measure(); renderAll();
@@ -1270,6 +1283,7 @@ $('freq-sl').addEventListener('input', e => {
   cfg.f = +e.target.value;
   $('freq-val').innerHTML = cfg.f.toFixed(0) + ' <small>Hz</small>';
   if (satisfactionMode) stopSatisfaction();
+  else if (isPlaying) updateAudio();  // pitch follows in real-time
   renderAll();
 });
 $('a0-sl').addEventListener('input', e => {
