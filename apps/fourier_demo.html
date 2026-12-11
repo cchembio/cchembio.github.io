@@ -132,13 +132,13 @@ h1 .formula { display: block; margin-top: 4px; font-size: 17px; font-weight: 600
   </div>
 
   <h1>Fourier-Reihen
-    <span class="formula">f(t) = a₀ + Σ<sub>n</sub> [aₙ cos(2π·n·f·t) + bₙ sin(2π·n·f·t)]</span>
+    <span class="formula">f(t) = a₀ + Σ<sub>n</sub> [aₙ cos(2πnνt) + bₙ sin(2πnνt)]</span>
   </h1>
 
   <p class="intro">
     Jede periodische Funktion lässt sich als Summe von Sinus- und Kosinus-Termen
     (Harmonische) schreiben. Die Koeffizienten <b>aₙ</b> und <b>bₙ</b> bestimmen,
-    wie stark jede Frequenz <b>n·f</b> vertreten ist — unten mit der Maus einstellen
+    wie stark jede Frequenz <b>n·ν</b> vertreten ist — unten mit der Maus einstellen
     (Balken ziehen), oder die Kurve oben direkt von Hand einzeichnen.
   </p>
 
@@ -167,11 +167,11 @@ h1 .formula { display: block; margin-top: 4px; font-size: 17px; font-weight: 600
       direkt in den Koeffizienten-Balken gezeigt.</p>
 
     <div class="ctl-row">
-      <label class="ctl-lbl" for="freq-sl">Grundfrequenz f</label>
+      <label class="ctl-lbl" for="freq-sl">Grundfrequenz ν <small>(Hz)</small></label>
       <span class="ctl-val" id="freq-val">100 <small>Hz</small></span>
     </div>
     <input type="range" id="freq-sl" min="20" max="440" step="1" value="100" aria-label="Grundfrequenz">
-    <p class="note">Nur die Zeitachse (und damit die Periodenlänge T = 1/f) ändert sich —
+    <p class="note">Nur die Zeitachse (und damit die Periodenlänge T = 1/ν) ändert sich —
       die Koeffizienten bleiben unverändert.</p>
 
     <div class="ctl-row">
