@@ -132,14 +132,14 @@ h1 .formula { display: block; margin-top: 4px; font-size: 17px; font-weight: 600
   </div>
 
   <h1>Fourier-Reihen
-    <span class="formula">f(t) = a₀ + Σ<sub>n</sub> [aₙ cos 2πnft + bₙ sin 2πnft] = f(t)</span>
+    <span class="formula">f(t) = a₀ + Σ<sub>n</sub> [aₙ cos(2πnft) + bₙ sin(2πnft)]</span>
   </h1>
 
   <p class="intro">
     Jede periodische Funktion lässt sich als Summe von Sinus- und Kosinus-Termen
     (Harmonische) schreiben. Die Koeffizienten <b>aₙ</b> und <b>bₙ</b> bestimmen,
     wie stark jede Frequenz <b>n·f</b> vertreten ist — unten mit der Maus einstellen
-    (hoch-/runterziehen), oder die Kurve oben direkt von Hand einzeichnen.
+    (Balken ziehen), oder die Kurve oben direkt von Hand einzeichnen.
   </p>
 
   <div class="card">
@@ -222,11 +222,11 @@ h1 .formula { display: block; margin-top: 4px; font-size: 17px; font-weight: 600
 
     <div class="card" id="cplot-card">
       <span class="card-label">Fourier-Koeffizienten — ziehen zum Einstellen</span>
-      <div class="plot-body" id="cplot" role="img" aria-label="Fourier-Koeffizienten: Interaktive Balken zur Einstellung der Harmonischen. Sinus-Terme bₙ nach oben, Kosinus-Terme aₙ nach unten."></div>
+      <div class="plot-body" id="cplot" role="img" aria-label="Fourier-Koeffizienten: Jeder Harmonische hat zwei Balken — aₙ (Kosinus, links) und bₙ (Sinus, rechts). Einen Balken vertikal ziehen, um den Koeffizienten einzustellen."></div>
       <div class="plot-cap">
-        <b style="color:var(--c-sin)">▲ bₙ</b> Sinus-Terme (nach oben)
-        &nbsp;·&nbsp; <b style="color:var(--c-cos)">▼ aₙ</b> Kosinus-Terme (nach unten)
-        &nbsp;·&nbsp; positive Koeffizienten von der Mittellinie nach außen, negative nach innen
+        <b style="color:var(--c-cos)">aₙ</b> Kosinus (links)
+        &nbsp;·&nbsp; <b style="color:var(--c-sin)">bₙ</b> Sinus (rechts)
+        &nbsp;·&nbsp; Balken greifen und vertikal ziehen: oben = positiv, unten = negativ
       </div>
     </div>
 
@@ -954,7 +954,10 @@ function measure() {
   cgeom.hmax = cgeom.H / 2 - 8;
   cgeom.maxV = Math.max(1, ...an.map(Math.abs), ...bn.map(Math.abs), Math.abs(cfg.a0)) || 1;
   cgeom.unit = cgeom.hmax / cgeom.maxV;
-  cgeom.barW = Math.min(16, Math.max(2.5, (cgeom.R - cgeom.L) / cfg.N * 0.62));
+  // Paired bars: one thin bar for aₙ (left) and one for bₙ (right) per harmonic
+  cgeom.step = (cgeom.R - cgeom.L) / cfg.N;
+  cgeom.barW = Math.min(10, Math.max(2, cgeom.step * 0.30));
+  cgeom.barOff = cgeom.barW / 2 + Math.min(3, cgeom.step * 0.08);  // center offset from slot middle
 }
 
 function ensureSvg(container) {
@@ -1058,22 +1061,30 @@ function drawCplot() {
 
   // centerline (zero) - already drawn above, skip duplicate
 
-  const step = (R - L) / cfg.N;
+  const step = cgeom.step;
   for (let n = 1; n <= cfg.N; n++) {
     const cx = L + (n - 0.5) * step;
-    const x0 = cx - barW / 2;
+    const xa = cx - cgeom.barOff;   // aₙ (cos) — left bar
+    const xb = cx + cgeom.barOff;   // bₙ (sin) — right bar
 
-    // thin slot marker for the harmonic position
+    // thin slot marker between the pair
     el.appendChild(mk('line', { x1: cx, y1: mid - unit, x2: cx, y2: mid + unit,
       stroke: P.grid, 'stroke-width': 1 }));
 
-    function bar(val, color, which) {
+    // zero-line stubs: always visible grab handles, even when the
+    // coefficient is 0 (invisible otherwise)
+    el.appendChild(mk('rect', { x: xa - barW / 2, y: mid - 2, width: barW, height: 4,
+      fill: P.cos, opacity: (hover === null || hover === n) ? 0.65 : 0.25, rx: 1.5 }));
+    el.appendChild(mk('rect', { x: xb - barW / 2, y: mid - 2, width: barW, height: 4,
+      fill: P.sin, opacity: (hover === null || hover === n) ? 0.65 : 0.25, rx: 1.5 }));
+
+    function bar(val, color, xc, which) {
       const hgt = Math.abs(val) * unit;
       if (hgt < 0.3) return null;
       const yTop = val >= 0 ? mid - hgt : mid;
       const yBot = val >= 0 ? mid : mid + hgt;
       const rect = mk('rect', {
-        x: x0, y: yTop, width: barW, height: Math.max(1, yBot - yTop),
+        x: xc - barW / 2, y: yTop, width: barW, height: Math.max(1, yBot - yTop),
         fill: color, opacity: (hover === null || hover === n) ? 1 : 0.35,
         rx: 1.5
       });
@@ -1082,10 +1093,10 @@ function drawCplot() {
       rect.dataset.val = val.toFixed(3);
       return rect;
     }
-    const bBar = bar(bn[n - 1], P.sin, 'b');
-    const aBar = bar(an[n - 1], P.cos, 'a');
-    if (bBar) el.appendChild(bBar);
+    const aBar = bar(an[n - 1], P.cos, xa, 'a');
+    const bBar = bar(bn[n - 1], P.sin, xb, 'b');
     if (aBar) el.appendChild(aBar);
+    if (bBar) el.appendChild(bBar);
 
     // harmonic number label (sparse for large N)
     const every = cfg.N <= 14 ? 1 : Math.ceil(cfg.N / 14);
@@ -1096,7 +1107,7 @@ function drawCplot() {
   
   // X-axis line at bottom
   el.appendChild(mk('line', {
-    x1: L, y1: R - 18, x2: R, y2: R - 18,
+    x1: L, y1: cgeom.B, x2: R, y2: cgeom.B,
     stroke: P.axis, 'stroke-width': 1.2
   }));
   
@@ -1142,12 +1153,15 @@ function renderAll() {
 }
 
 // ── Mouse interaction: coefficient bars ────────────────────────────
+// Returns { n, which }: the harmonic slot and the specific bar
+// (left of slot center = 'a' cosine, right = 'b' sine)
 function barIndex(px, py) {
   const { L, R } = cgeom;
   if (px < L - 6 || px > R + 6) return null;
-  const n = Math.floor((px - L) / ((R - L) / cfg.N)) + 1;
+  const n = Math.floor((px - L) / cgeom.step) + 1;
   if (n < 1 || n > cfg.N) return null;
-  return n;
+  const cx = L + (n - 0.5) * cgeom.step;
+  return { n, which: px < cx ? 'a' : 'b' };
 }
 function setCoeffFromY(n, py, which) {
   const val = (cgeom.mid - py) / cgeom.unit;
@@ -1166,10 +1180,9 @@ function evPos(ev, el) {
 // ── Coefficient plot pointer handling ──────────────────────────────
 $('cplot').addEventListener('pointerdown', e => {
   const p = evPos(e, $('cplot'));
-  const n = barIndex(p.x, p.y);
-  if (!n) return;
-  const which = p.y < cgeom.mid ? 'b' : 'a'; // sine above, cosine below
-  drag = { kind: 'bar', n, which };
+  const hit = barIndex(p.x, p.y);
+  if (!hit) return;
+  drag = { kind: 'bar', n: hit.n, which: hit.which };  // which bar you grabbed
   e.currentTarget.setPointerCapture(e.pointerId);
   e.preventDefault();
 });
@@ -1183,8 +1196,8 @@ $('cplot').addEventListener('pointermove', e => {
     // Update the sound in real-time while dragging
     if (isPlaying) updateAudio();
   } else {
-    const n = barIndex(p.x, p.y);
-    const h = n || null;
+    const hit = barIndex(p.x, p.y);
+    const h = hit ? hit.n : null;
     if (h !== hover) { hover = h; hoverMouseY = p.y; measure(); drawCplot(); drawFplot(); }
     else if (hover) { hoverMouseY = p.y; drawCplot(); }  // update tooltip position
   }
