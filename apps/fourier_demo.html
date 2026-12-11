@@ -325,30 +325,31 @@ const SATISFACTION_BEATS = [0, 429, 857, 1286, 1714, 2143, 2571, 3000];  // 8 be
 
 function playKick(time) {
   if (!audioCtx || !kickGain) return;
-  // Main body: sine with classic 808 pitch drop (160 Hz → 45 Hz)
+  // Main body: slow pitch drop (140 → 48 Hz over 120 ms) for a deep,
+  // boomy 808 sub-thump with a long tail
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
   osc.type = 'sine';
-  osc.frequency.setValueAtTime(160, time);
-  osc.frequency.exponentialRampToValueAtTime(45, time + 0.08);
+  osc.frequency.setValueAtTime(140, time);
+  osc.frequency.exponentialRampToValueAtTime(48, time + 0.12);
   gain.gain.setValueAtTime(1.0, time);
-  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.45);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.7);
   osc.connect(gain);
   gain.connect(kickGain);
   osc.start(time);
-  osc.stop(time + 0.5);
-  // Click transient (the "thump")
+  osc.stop(time + 0.8);
+  // Soft, low click transient (just enough transient, no snap)
   const click = audioCtx.createOscillator();
   const clickGain = audioCtx.createGain();
   click.type = 'sine';
-  click.frequency.setValueAtTime(900, time);
-  click.frequency.exponentialRampToValueAtTime(200, time + 0.02);
-  clickGain.gain.setValueAtTime(0.6, time);
-  clickGain.gain.exponentialRampToValueAtTime(0.001, time + 0.025);
+  click.frequency.setValueAtTime(500, time);
+  click.frequency.exponentialRampToValueAtTime(120, time + 0.03);
+  clickGain.gain.setValueAtTime(0.25, time);
+  clickGain.gain.exponentialRampToValueAtTime(0.001, time + 0.018);
   click.connect(clickGain);
   clickGain.connect(kickGain);
   click.start(time);
-  click.stop(time + 0.03);
+  click.stop(time + 0.025);
 }
 
 function toggleKicks() {
