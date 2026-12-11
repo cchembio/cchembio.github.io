@@ -129,9 +129,10 @@ h1 .formula .def { font-size: 0.85em; font-weight: 500; opacity: 0.75; }
       <label class="ctl-lbl" for="order-sl">Ordner n</label>
       <span class="ctl-val" id="order-val">2</span>
     </div>
-    <input type="range" id="order-sl" min="0" max="4" step="1" value="2" aria-label="Ordner des Taylor-Polynoms">
-    <p class="note">n = 0: Energie E&#8320;. n = 1: + linearer Term. n = 2:
-      Parabel des harmonischen Oszillators. n = 3/4: Anharmonizit&auml;t.</p>
+    <input type="range" id="order-sl" min="0" max="20" step="1" value="2" aria-label="Ordner des Taylor-Polynoms">
+    <p class="note">n = 0: Energie E&#8320;. n = 2: Parabel des harmonischen
+      Oszillators (c&#8321; = 0 am Minimum). n &ge; 3: Anharmonizit&auml;t &mdash;
+      bis zur 20. Ordnung, analytisch exakt.</p>
 
     <div class="ctl-row">
       <label class="ctl-lbl" for="r0-sl">Position r&#8320;</label>
@@ -204,11 +205,15 @@ h1 .formula .def { font-size: 0.85em; font-weight: 500; opacity: 0.75; }
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
 const TAU = 2 * Math.PI;
-const FACT = [1, 1, 2, 6, 24];
-const SUP = ['\u2070', '\u00b9', '\u00b2', '\u00b3', '\u2074'];
-const TERM_COLORS = ['#4e79a7', '#59a14f', '#e15759', '#f28e2b', '#b07aa1'];
-const TERM_ROLES = ['E\u2080 (Nullpunkt)', 'linear (\u2248 0 am Minimum)', 'harmonisch (\u00bdk)', 'anharmonisch', 'anharmonisch'];
-const UNIT_K = ['eV', 'eV/\u00c5', 'eV/\u00c5\u00b2', 'eV/\u00c5\u00b3', 'eV/\u00c5\u2074'];
+const FACT = [1];
+for (let i = 1; i <= 20; i++) FACT.push(i * FACT[i - 1]);
+const SUP = ['\u2070', '\u00b9', '\u00b2', '\u00b3', '\u2074', '\u2075', '\u2076', '\u2077', '\u2078', '\u2079'];
+const sup = k => String(k).split('').map(d => SUP[d]).join('');
+const TERM_COLORS = ['#4e79a7', '#59a14f', '#e15759', '#f28e2b', '#b07aa1', '#76b7b2', '#edc948', '#ff9da7', '#9c755f'];
+const termColor = k => TERM_COLORS[k % TERM_COLORS.length];
+const TERM_ROLES = ['E\u2080 (Nullpunkt)', 'linear (\u2248 0 am Minimum)', 'harmonisch (\u00bdk)'];
+function roleOf(k) { return k < 3 ? TERM_ROLES[k] : 'anharmonisch (hohe Ordnung)'; }
+function unitOf(k) { return k === 0 ? 'eV' : 'eV/\u00c5' + sup(k); }
 
 // ── Unit conversions ───────────────────────────────────────────────
 const EV_A2_TO_N_M = 16.021766;    // 1 eV/Å² in N/m
@@ -238,11 +243,23 @@ $('theme-btn').addEventListener('click', () =>
   setTheme(document.documentElement.dataset.theme !== 'dark'));
 
 // ── Presets: real molecular potentials, V in eV, r in Å ────────────
+// d(n, r) = V^(n)(r), closed form (exact, used for all orders 0…20):
+//   Morse:  V = D_e (1 − e^(−αu))²,  u = r − r_e
+//           V^(n) = D_e [ −2(−α)^n e^(−αu) + (−2α)^n e^(−2αu) ]   (n ≥ 1)
+//   LJ:     V = 4ε [ (σ/r)^12 − (σ/r)^6 ]
+//           V^(n) = 4ε (−1)^n [ (12+n−1)!/11! · σ^12 r^(−12−n)
+//                              − (6+n−1)!/5!  · σ^6  r^(−6−n) ]    (n ≥ 1)
 const PRESETS = {
   morse: {
     label: 'Morse (HCl)',
     x0: 0.7, x1: 2.0, re: 1.275, mu: 0.9796,
     f: r => { const d = 1 - Math.exp(-1.87 * (r - 1.275)); return 4.60 * d * d; },
+    d: (n, r) => {
+      const u = r - 1.275;
+      if (n === 0) { const t = 1 - Math.exp(-1.87 * u); return 4.60 * t * t; }
+      const q = Math.exp(-1.87 * u);
+      return 4.60 * (-2 * Math.pow(-1.87, n) * q + Math.pow(-3.74, n) * q * q);
+    },
     chips: [
       { label: 'H\u00b3\u2075Cl', mu: 0.9796, meas: '2991 cm\u207b\u00b9 (H\u00b3\u2075Cl)' },
       { label: 'D\u00b3\u2075Cl', mu: 1.9044, meas: '2145 cm\u207b\u00b9 (D\u00b3\u2075Cl)' }
@@ -254,6 +271,15 @@ const PRESETS = {
     label: 'Lennard-Jones (Ne\u2013Ne)',
     x0: 2.2, x1: 5.0, re: Math.pow(2, 1 / 6) * 2.84, mu: 10.09,
     f: r => { const s = 2.84 / r, s6 = Math.pow(s, 6); return 4 * 0.0030678 * (s6 * s6 - s6); },
+    d: (n, r) => {
+      if (n === 0) { const s = 2.84 / r, s6 = Math.pow(s, 6); return 4 * 0.0030678 * (s6 * s6 - s6); }
+      let a12 = 1, a6 = 1;
+      for (let i = 0; i < n; i++) { a12 *= 12 + i; a6 *= 6 + i; }
+      if (n % 2) { a12 = -a12; a6 = -a6; }
+      return 4 * 0.0030678 *
+        (a12 * Math.pow(2.84, 12) * Math.pow(r, -12 - n)
+        - a6 * Math.pow(2.84, 6) * Math.pow(r, -6 - n));
+    },
     chips: [
       { label: 'Ne\u2082', mu: 10.09, meas: '\u2248 24 cm\u207b\u00b9 (weicher vdW-Dimer)' }
     ],
@@ -273,17 +299,14 @@ let drag = null;             // { kind: 'r0' | 'pan', … }
 const mg = { W: 0, H: 0, L: 0, R: 0, T: 0, B: 0 };   // main plot
 const tg = { W: 0, H: 0, L: 0, R: 0, T: 0, B: 0, mid: 0, unit: 0 };  // term bars
 
-// ── Math: numeric derivatives (central differences) ────────────────
+// ── Math: analytic derivatives V^(n)(r), all orders 0…20 ──────────
+// (Closed forms per preset, see PRESETS.d — exact, no round-off
+//  amplification like finite differences would have for n > ~6.)
 function derivs(r0) {
-  const f = PRESETS[cfg.fn].f;
-  const s = (PRESETS[cfg.fn].x1 - PRESETS[cfg.fn].x0) / 4;
-  const h1 = 1e-5 * s, h2 = 1e-3 * s, h3 = 5e-3 * s, h4 = 1e-2 * s;
-  const f0 = f(r0);
-  const d1 = (-f(r0 + 2 * h1) + 8 * f(r0 + h1) - 8 * f(r0 - h1) + f(r0 - 2 * h1)) / (12 * h1);
-  const d2 = (f(r0 + h2) - 2 * f0 + f(r0 - h2)) / (h2 * h2);
-  const d3 = (f(r0 + 2 * h3) - 2 * f(r0 + h3) + 2 * f(r0 - h3) - f(r0 - 2 * h3)) / (2 * h3 * h3 * h3);
-  const d4 = (f(r0 + 2 * h4) - 4 * f(r0 + h4) + 6 * f0 - 4 * f(r0 - h4) + f(r0 - 2 * h4)) / Math.pow(h4, 4);
-  return [f0, d1, d2, d3, d4];
+  const d = PRESETS[cfg.fn].d;
+  const out = [];
+  for (let n = 0; n <= 20; n++) out.push(d(n, r0));
+  return out;
 }
 function coeffs() {
   const d = derivs(cfg.r0);
@@ -375,12 +398,13 @@ function fmtTick(v) {
 }
 function fmtNum(v, dec) {
   if (!isFinite(v)) return '\u2014';
-  if (Math.abs(v) >= 1000) {
+  const a = Math.abs(v);
+  if (a >= 1000 || (a > 0 && a < 0.001)) {
     const parts = v.toExponential(2).split('e');
     const e = parseInt(parts[1], 10);
     const sign = e < 0 ? '\u207b' : '';
-    const sup = String(Math.abs(e)).split('').map(d => SUP[d]).join('');
-    return parts[0].replace('.', ',') + ' \u00d7 10' + sign + sup;
+    const supDigits = String(Math.abs(e)).split('').map(d => SUP[d]).join('');
+    return parts[0].replace('.', ',') + ' \u00d7 10' + sign + supDigits;
   }
   return v.toFixed(dec === undefined ? 3 : dec).replace('.', ',');
 }
@@ -506,11 +530,11 @@ function drawMain() {
       kPts.push([r, termAt(k, r, cs)]);
     }
     gCurves.appendChild(mk('path', { d: pathFrom(kPts, X, Y), fill: 'none',
-      stroke: TERM_COLORS[k], 'stroke-width': 1.6, 'stroke-linejoin': 'round', opacity: 0.9 }));
+      stroke: termColor(k), 'stroke-width': 1.6, 'stroke-linejoin': 'round', opacity: 0.9 }));
   }
   if (hoverK !== null)
     el.appendChild(mk('text', { x: mg.R - 6, y: mg.T + 30, 'text-anchor': 'end',
-      fill: TERM_COLORS[hoverK], 'font-size': 12, 'font-weight': 700 }, 'Term ' + hoverK));
+      fill: termColor(hoverK), 'font-size': 12, 'font-weight': 700 }, 'Term ' + hoverK));
 
   // development point r_0: dashed line + dot on the curve
   const v0 = ps.f(cfg.r0);
@@ -524,7 +548,7 @@ function drawMain() {
 
 // ── Term bars ──────────────────────────────────────────────────────
 function termText(k, c) {
-  return 'k = ' + k + ' · c' + SUP[k] + ' = ' + fmtNum(c) + ' ' + UNIT_K[k] + ' · ' + TERM_ROLES[k];
+  return 'k = ' + k + ' · c' + sup(k) + ' = ' + fmtNum(c) + ' ' + unitOf(k) + ' · ' + roleOf(k);
 }
 
 function drawTerms() {
@@ -561,14 +585,14 @@ function drawTerms() {
     el.appendChild(mk('line', { x1: cx, y1: top, x2: cx, y2: bot, stroke: P.grid, 'stroke-width': 1 }));
     // zero stub (always a visible handle)
     el.appendChild(mk('rect', { x: cx - barW / 2, y: tg.mid - 2, width: barW, height: 4,
-      fill: TERM_COLORS[k], opacity: on ? 0.65 : 0.3, rx: 1.5 }));
+      fill: termColor(k), opacity: on ? 0.65 : 0.3, rx: 1.5 }));
     // value bar
     const hgt = Math.abs(c) * tg.unit;
     if (hgt >= 0.5) {
       const yT = c >= 0 ? tg.mid - hgt : tg.mid;
       const yB = c >= 0 ? tg.mid : tg.mid + hgt;
       const rect = mk('rect', { x: cx - barW / 2, y: yT, width: barW,
-        height: Math.max(1.5, hgt), fill: TERM_COLORS[k], rx: 2 });
+        height: Math.max(1.5, hgt), fill: termColor(k), rx: 2 });
       if (!on) rect.setAttribute('opacity', '0.45');
       if (hoverK === k) { rect.setAttribute('stroke', P.hover); rect.setAttribute('stroke-width', '2'); }
       el.appendChild(rect);

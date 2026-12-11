@@ -4,6 +4,15 @@
 after the Taylor-polynomials app) · preview `images/apps/taylor_pes_demo.png`
 (1440×900).
 
+> **Update 2026-12-11:** Ordner n extended 0–4 → **0–20**. Numeric central
+> differences are numerically hopeless beyond the ~5th derivative
+> (round-off ∝ f·ε/hⁿ), so derivatives are now **analytic closed form**
+> per preset (`PRESETS.d(n, r)`): Morse V⁽ⁿ⁾ = Dₑ[−2(−α)ⁿe^(−αu) +
+> (−2α)ⁿe^(−2αu)], LJ via power-law factorials. Verified against independent
+> Cauchy-integral derivatives, n = 0…20, at the minimum and off-minimum,
+> rel. err. ≤ 3×10⁻⁷ (the Cauchy reference's own round-off floor).
+> `roleOf(k)`/`unitOf(k)` generalize the term labels; SUP gains ⁹.
+
 ## Goal
 
 **At the minimum of a potential-energy curve the Taylor expansion becomes the

@@ -113,7 +113,7 @@ h1 .formula .def { font-size: 0.85em; font-weight: 500; opacity: 0.75; }
       <label class="ctl-lbl" for="order-sl">Ordner n</label>
       <span class="ctl-val" id="order-val">3</span>
     </div>
-    <input type="range" id="order-sl" min="0" max="8" step="1" value="3" aria-label="Ordner des Taylor-Polynoms">
+    <input type="range" id="order-sl" min="0" max="20" step="1" value="3" aria-label="Ordner des Taylor-Polynoms">
     <p class="note">Mehr Terme &rArr; besser in der N&auml;he von a. Der Fehler
       R<sub>n</sub> = f &minus; T<sub>n</sub> w&auml;chst mit der Entfernung |x &minus; a|.</p>
 
@@ -176,9 +176,12 @@ const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
 const TAU = 2 * Math.PI;
 const PI = Math.PI;
-const FACT = [1, 1, 2, 6, 24, 120, 720, 5040, 40320];
-const SUP = ['\u2070', '\u00b9', '\u00b2', '\u00b3', '\u2074', '\u2075', '\u2076', '\u2077', '\u2078'];
+const FACT = [1];
+for (let i = 1; i <= 20; i++) FACT.push(i * FACT[i - 1]);
+const SUP = ['\u2070', '\u00b9', '\u00b2', '\u00b3', '\u2074', '\u2075', '\u2076', '\u2077', '\u2078', '\u2079'];
+const sup = k => String(k).split('').map(d => SUP[d]).join('');
 const TERM_COLORS = ['#4e79a7', '#59a14f', '#e15759', '#f28e2b', '#b07aa1', '#76b7b2', '#edc948', '#ff9da7', '#9c755f'];
+const termColor = k => TERM_COLORS[k % TERM_COLORS.length];
 
 // ── Theme palette (read from the --c-* tokens in math1.css) ────────
 let P = {};
@@ -453,11 +456,11 @@ function drawMain() {
       kPts.push([x, termAt(k, x, cs)]);
     }
     gCurves.appendChild(mk('path', { d: pathFrom(kPts, X, Y), fill: 'none',
-      stroke: TERM_COLORS[k], 'stroke-width': 1.6, 'stroke-linejoin': 'round', opacity: 0.9 }));
+      stroke: termColor(k), 'stroke-width': 1.6, 'stroke-linejoin': 'round', opacity: 0.9 }));
   }
   if (hoverK !== null)
     el.appendChild(mk('text', { x: mg.R - 6, y: mg.T + 14, 'text-anchor': 'end',
-      fill: TERM_COLORS[hoverK], 'font-size': 12, 'font-weight': 700 }, 'Term ' + hoverK));
+      fill: termColor(hoverK), 'font-size': 12, 'font-weight': 700 }, 'Term ' + hoverK));
 
   // development point a: dashed line + dot on the curve
   const fa = ps.f(cfg.a);
@@ -473,15 +476,16 @@ function drawMain() {
 function termText(k, c) {
   if (k === 0) return 'konstant';
   let base;
-  if (Math.abs(cfg.a) < 1e-9) base = 'x' + SUP[k];
+  if (Math.abs(cfg.a) < 1e-9) base = k === 1 ? 'x' : 'x' + sup(k);
   else {
     const s = cfg.a > 0 ? '(x \u2212 ' + cfg.a.toFixed(2) + ')' : '(x + ' + (-cfg.a).toFixed(2) + ')';
-    base = k === 1 ? s : s + SUP[k];
+    base = k === 1 ? s : s + sup(k);
   }
   let coef;
   if (Math.abs(c - 1) < 1e-9) coef = '';
   else if (Math.abs(c + 1) < 1e-9) coef = '\u2212';
-  else coef = c.toFixed(3).replace('.', ',') + '\u00b7';
+  else if (Math.abs(c) < 1e-12) coef = '0\u00b7';
+  else coef = fmtNum(c) + '\u00b7';
   return coef + base;
 }
 
@@ -519,14 +523,14 @@ function drawTerms() {
     el.appendChild(mk('line', { x1: cx, y1: top, x2: cx, y2: bot, stroke: P.grid, 'stroke-width': 1 }));
     // zero stub (always a visible handle)
     el.appendChild(mk('rect', { x: cx - barW / 2, y: tg.mid - 2, width: barW, height: 4,
-      fill: TERM_COLORS[k], opacity: on ? 0.65 : 0.3, rx: 1.5 }));
+      fill: termColor(k), opacity: on ? 0.65 : 0.3, rx: 1.5 }));
     // value bar
     const hgt = Math.abs(c) * tg.unit;
     if (hgt >= 0.5) {
       const yT = c >= 0 ? tg.mid - hgt : tg.mid;
       const yB = c >= 0 ? tg.mid : tg.mid + hgt;
       const rect = mk('rect', { x: cx - barW / 2, y: yT, width: barW,
-        height: Math.max(1.5, hgt), fill: TERM_COLORS[k], rx: 2 });
+        height: Math.max(1.5, hgt), fill: termColor(k), rx: 2 });
       if (!on) rect.setAttribute('opacity', '0.45');
       if (hoverK === k) { rect.setAttribute('stroke', P.hover); rect.setAttribute('stroke-width', '2'); }
       el.appendChild(rect);
@@ -539,9 +543,9 @@ function drawTerms() {
   // hover tooltip
   if (hoverK !== null) {
     const k = hoverK, c = cs[k];
-    const text = 'k = ' + k + '   c\u2096 = ' + c.toFixed(4) + '   ' + termText(k, c);
+    const text = 'k = ' + k + '   c\u2096 = ' + fmtNum(c) + '   ' + termText(k, c);
     const fontSize = 11;
-    const textWidth = Math.min(300, text.length * 7 + 20);
+    const textWidth = Math.min(340, text.length * 6.5 + 20);
     const cx = tg.L + (k + 0.5) * step;
     const bgX = Math.max(tg.L - 40, Math.min(cx - textWidth / 2, tg.R - textWidth + 40));
     const bgY = tg.T + 4;
@@ -557,12 +561,13 @@ function drawTerms() {
 // ── Info card ──────────────────────────────────────────────────────
 function fmtNum(v) {
   if (!isFinite(v)) return '\u2014';
-  if (Math.abs(v) >= 1000) {
+  const a = Math.abs(v);
+  if (a >= 1000 || (a > 0 && a < 0.001)) {
     const parts = v.toExponential(2).split('e');
     const e = parseInt(parts[1], 10);
     const sign = e < 0 ? '\u207b' : '';
-    const sup = String(Math.abs(e)).split('').map(d => SUP[d]).join('');
-    return parts[0].replace('.', ',') + ' \u00d7 10' + sign + sup;
+    const supStr = String(Math.abs(e)).split('').map(d => SUP[d]).join('');
+    return parts[0].replace('.', ',') + ' \u00d7 10' + sign + supStr;
   }
   return v.toFixed(3).replace('.', ',');
 }
@@ -597,7 +602,7 @@ function applyPreset(name) {
   $('a-sl').max = ps.ax1;
   $('a-sl').step = (ps.ax1 - ps.ax0) / 500;
   $('a-sl').value = cfg.a;
-  $('a-val').textContent = fmtNum(cfg.a).slice(0, -1);  // 2 decimals like "0,00"
+  $('a-val').textContent = cfg.a.toFixed(2).replace('.', ',');
   termsOn = new Set();
   setActiveButton();
   renderAll();
@@ -617,7 +622,7 @@ $('order-sl').addEventListener('input', e => {
 });
 $('a-sl').addEventListener('input', e => {
   cfg.a = clampA(+e.target.value);
-  $('a-val').textContent = fmtNum(cfg.a).slice(0, -1);
+  $('a-val').textContent = cfg.a.toFixed(2).replace('.', ',');
   renderAll();
 });
 
@@ -648,7 +653,7 @@ $('mainplot').addEventListener('pointermove', e => {
     const a = view.x0 + (p.x - mg.L) / mg.W * (view.x1 - view.x0);
     cfg.a = clampA(a);
     $('a-sl').value = cfg.a;
-    $('a-val').textContent = fmtNum(cfg.a).slice(0, -1);
+    $('a-val').textContent = cfg.a.toFixed(2).replace('.', ',');
     renderAll();
   } else {
     const dx = (p.x - drag.px) / mg.W * (drag.x1 - drag.x0);

@@ -3,6 +3,13 @@
 `apps/taylor_demo.html` · Math I section of `teaching.html` (last card, after
 the Fourier app) · preview `images/apps/taylor_demo.png` (1440×900).
 
+> **Update 2026-12-11:** Ordner n extended 0–8 → **0–20**. Coefficients stay
+> analytic (closed form per preset); FACT/SUP extended, `sup(k)` composes
+> multi-digit superscripts (x²⁰), term colors cycle a 9-color palette
+> (`termColor(k)`), fmtNum gained a small-value scientific branch (e.g.
+> c₂₀ of eˣ = 4,15 × 10⁻¹⁸). Verified: all 5 preset c(k,a) vs. independent
+> Cauchy-integral derivatives, k = 0…20, rel. err. ≤ 5×10⁻⁸.
+
 ## Goal
 
 One interactive idea: **Tₙ(x) = Σₖ₌₀ⁿ f⁽ᵏ⁾(a)/k!·(x−a)ᵏ approximates f locally
