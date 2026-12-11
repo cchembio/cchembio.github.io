@@ -880,9 +880,9 @@ function dftFromDrawn() {
       ac += w * drawn[i] * Math.cos(ph);
       bc += w * drawn[i] * Math.sin(ph);
     }
-    // Average over 2 periods
-    an[n - 1] = ac / (M - 1);
-    bn[n - 1] = bc / (M - 1);
+    // Average over 2 periods: a_n = (1/T)∫f·cos = (2/(M-1))·Σ  (Δt = 2T/(M-1))
+    an[n - 1] = 2 * ac / (M - 1);
+    bn[n - 1] = 2 * bc / (M - 1);
   }
   $('a0-sl').value = cfg.a0;
   $('a0-val').textContent = fmtNum(cfg.a0);
