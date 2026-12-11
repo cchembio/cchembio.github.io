@@ -1105,7 +1105,22 @@ $('terms-sl').addEventListener('input', e => {
   }
   
   $('terms-val').textContent = N;
-  if (satisfactionMode) stopSatisfaction();
+  
+  // During Satisfaction mode: update audio in real-time, don't stop
+  if (satisfactionMode) {
+    // Update savedN so we restore this value when stopping
+    savedN = N;
+    // Regenerate sawtooth coefficients with new N
+    const c = presetCoeffs('sawtooth', N);
+    cfg.a0 = c.a0;
+    an = c.an.slice();
+    bn = c.bn.slice();
+    // Update audio if playing
+    if (isPlaying) {
+      updateAudio();
+    }
+  }
+  
   measure(); renderAll();
 });
 $('freq-sl').addEventListener('input', e => {
