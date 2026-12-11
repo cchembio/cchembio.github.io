@@ -77,8 +77,8 @@ h1 .formula { display: block; margin-top: 4px; font-size: 17px; font-weight: 600
   transition: stroke-width 0.08s ease-out;
 }
 
-/* Satisfaction button */
-#satisfaction-btn {
+/* Satisfaction buttons (SATISFACTION + MORE!) */
+#satisfaction-btn, #more-btn {
   display: block;
   width: 100%;
   padding: 18px 12px;
@@ -96,16 +96,19 @@ h1 .formula { display: block; margin-top: 4px; font-size: 17px; font-weight: 600
   transition: all 0.1s ease;
   text-shadow: 0 2px 4px rgba(0,0,0,0.5);
 }
-#satisfaction-btn:hover {
+#satisfaction-btn:hover, #more-btn:hover {
   background: #ff1a47;
   box-shadow: 0 4px 0 #b91032, 0 6px 12px rgba(255,26,71,0.4);
 }
-#satisfaction-btn:active,
-#satisfaction-btn[aria-pressed="true"] {
+#satisfaction-btn:active, #satisfaction-btn[aria-pressed="true"],
+#more-btn:active, #more-btn[aria-pressed="true"] {
   background: #b91032;
   box-shadow: 0 2px 0 #8a0c24, 0 3px 4px rgba(0,0,0,0.3);
   transform: translateY(2px);
 }
+/* MORE! hidden until Satisfaction is active */
+#more-btn { display: none; }
+#more-btn.visible { display: block; }
 
 /* Narrow screens: stack the sidebar above the plots */
 @media (max-width: 820px) {
@@ -196,6 +199,7 @@ h1 .formula { display: block; margin-top: 4px; font-size: 17px; font-weight: 600
   </div>
 
   <button id="satisfaction-btn" aria-pressed="false">SATISFACTION</button>
+  <button id="more-btn" aria-pressed="false" aria-label="Kick drum im Takt">MORE!</button>
 
 </div>
 
@@ -312,10 +316,68 @@ const satisfactionMelody = [
 const SATISFACTION_LOOP_MS = 3429;  // Exactly 2 bars at 140 BPM (8 beats)
 const SATISFACTION_N = 12;  // Lock N to 12 harmonics for consistent sound
 
+// ── Kick drum (TR808-style, independent of melody gate) ────────────
+// Clean 808 kick on every beat: sine with pitch drop + click transient.
+// Uses its own gain node so the melody's note-gate can't mute it.
+let kickMode = false;
+let kickGain = null;
+const SATISFACTION_BEATS = [0, 429, 857, 1286, 1714, 2143, 2571, 3000];  // 8 beats in the 2-bar loop
+
+function playKick(time) {
+  if (!audioCtx || !kickGain) return;
+  // Main body: sine with classic 808 pitch drop (160 Hz → 45 Hz)
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(160, time);
+  osc.frequency.exponentialRampToValueAtTime(45, time + 0.08);
+  gain.gain.setValueAtTime(1.0, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.45);
+  osc.connect(gain);
+  gain.connect(kickGain);
+  osc.start(time);
+  osc.stop(time + 0.5);
+  // Click transient (the "thump")
+  const click = audioCtx.createOscillator();
+  const clickGain = audioCtx.createGain();
+  click.type = 'sine';
+  click.frequency.setValueAtTime(900, time);
+  click.frequency.exponentialRampToValueAtTime(200, time + 0.02);
+  clickGain.gain.setValueAtTime(0.6, time);
+  clickGain.gain.exponentialRampToValueAtTime(0.001, time + 0.025);
+  click.connect(clickGain);
+  clickGain.connect(kickGain);
+  click.start(time);
+  click.stop(time + 0.03);
+}
+
+function toggleKicks() {
+  kickMode = !kickMode;
+  $('more-btn').setAttribute('aria-pressed', String(kickMode));
+  if (kickMode) {
+    // Restart the loop so the first kick lands exactly on the downbeat
+    playSatisfactionLoop();
+  }
+}
+
+let loopTimeouts = [];  // pending note/kick timers of the current loop
+
+function clearLoopTimeouts() {
+  loopTimeouts.forEach(id => clearTimeout(id));
+  loopTimeouts = [];
+}
+
+function loopTimeout(fn, ms) {
+  const id = setTimeout(fn, ms);
+  loopTimeouts.push(id);
+  return id;
+}
+
 function playSatisfactionLoop() {
   if (!satisfactionMode) return;
   
-  const startTime = Date.now();
+  // Cancel any pending timers from a previous (mid-flight) loop
+  clearLoopTimeouts();
   
   // Trigger graph line pulse on each beat
   // Easy to remove: delete the pulse() call below
@@ -333,7 +395,7 @@ function playSatisfactionLoop() {
     const noteDuration = note.dur;
     
     // Schedule note on + visual pulse
-    setTimeout(() => {
+    loopTimeout(() => {
       if (!satisfactionMode || !isPlaying) return;
       cfg.f = note.f;
       $('freq-val').innerHTML = cfg.f.toFixed(0) + ' <small>Hz</small>';
@@ -348,7 +410,7 @@ function playSatisfactionLoop() {
     }, noteTime);
     
     // Schedule note off (create gap for rhythm)
-    setTimeout(() => {
+    loopTimeout(() => {
       if (!satisfactionMode || !isPlaying) return;
       // Reduce gain to create silence
       if (audioGain) {
@@ -360,8 +422,16 @@ function playSatisfactionLoop() {
   // Schedule all notes in the loop
   satisfactionMelody.forEach(scheduleNote);
   
+  // Schedule kicks on every beat (in sync with the melody loop)
+  SATISFACTION_BEATS.forEach(beatTime => {
+    loopTimeout(() => {
+      if (!satisfactionMode || !isPlaying || !kickMode) return;
+      playKick(audioCtx.currentTime);
+    }, beatTime);
+  });
+  
   // Schedule next loop
-  satisfactionTimer = setTimeout(() => {
+  satisfactionTimer = loopTimeout(() => {
     if (satisfactionMode) {
       playSatisfactionLoop();
     }
@@ -391,6 +461,12 @@ function startSatisfaction() {
     btn.setAttribute('aria-pressed', 'true');
   }
   
+  // Show MORE! button (kick drum)
+  const moreBtn = $('more-btn');
+  if (moreBtn) {
+    moreBtn.classList.add('visible');
+  }
+  
   // Start melody loop
   playSatisfactionLoop();
 }
@@ -398,9 +474,19 @@ function startSatisfaction() {
 function stopSatisfaction() {
   satisfactionMode = false;
   
+  // Cancel all pending note/kick/loop timers
   if (satisfactionTimer) {
     clearTimeout(satisfactionTimer);
     satisfactionTimer = null;
+  }
+  clearLoopTimeouts();
+  
+  // Stop kick drum if it was on
+  kickMode = false;
+  const moreBtn = $('more-btn');
+  if (moreBtn) {
+    moreBtn.classList.remove('visible');
+    moreBtn.setAttribute('aria-pressed', 'false');
   }
   
   // Stop audio playback
@@ -460,6 +546,11 @@ function startAudio() {
   audioGain = audioCtx.createGain();
   audioGain.connect(audioCtx.destination);
   audioGain.gain.value = masterVolume * 0.3;  // master volume
+  
+  // Kick drum: separate gain node (not affected by the melody's note-gate)
+  kickGain = audioCtx.createGain();
+  kickGain.connect(audioCtx.destination);
+  kickGain.gain.value = masterVolume * 0.8;
   
   // Create oscillator for each harmonic
   audioOscillators = [];
@@ -534,6 +625,10 @@ function stopAudio() {
     if (audioGain) {
       audioGain.disconnect();
       audioGain = null;
+    }
+    if (kickGain) {
+      try { kickGain.disconnect(); } catch (e) {}
+      kickGain = null;
     }
     // Remove this timeout from tracking
     cleanupTimeouts = cleanupTimeouts.filter(id => id !== cleanupId);
@@ -811,10 +906,10 @@ function measure() {
   ensureSvg(cp);
   
   let r = fp.getBoundingClientRect();
-  const padL = 46, padR = 12, padT = 14;
+  const padL = 46, padR = 12, padT = 14, padB = 24;  // padB: room for x-axis labels
   fgeom.W = Math.max(60, r.width - padL - padR);
-  fgeom.H = Math.max(60, r.height - padT - 14);
-  fgeom.L = padL; fgeom.R = r.width - padR; fgeom.T = padT; fgeom.B = r.height - 4;
+  fgeom.H = Math.max(60, r.height - padT - padB);
+  fgeom.L = padL; fgeom.R = r.width - padR; fgeom.T = padT; fgeom.B = r.height - padB;
   fgeom.y0 = fgeom.T + fgeom.H / 2;
   fgeom.ys = fgeom.H / 2 / 1.35;
 
@@ -823,6 +918,7 @@ function measure() {
   cgeom.H = Math.max(60, r.height - 34);
   cgeom.L = 50; cgeom.R = r.width - 12;
   cgeom.mid = 10 + cgeom.H / 2;
+  cgeom.B = 10 + cgeom.H;  // bottom edge, for x labels
   cgeom.hmax = cgeom.H / 2 - 8;
   cgeom.maxV = Math.max(1, ...an.map(Math.abs), ...bn.map(Math.abs), Math.abs(cfg.a0)) || 1;
   cgeom.unit = cgeom.hmax / cgeom.maxV;
@@ -862,7 +958,7 @@ function drawFplot() {
     [1.25, '5T/4'], [1.5, '3T/2'], [1.75, '7T/4'], [2, '2T']
   ]) {
     const x = L + (q / 2) * W;
-    el.appendChild(mk('text', { x, y: B + 11, 'text-anchor': 'middle', fill: P.label, 'font-size': 11 }, lbl));
+    el.appendChild(mk('text', { x, y: B + 15, 'text-anchor': 'middle', fill: P.label, 'font-size': 11 }, lbl));
   }
 
   function polyline(ptsArr, color, width) {
@@ -962,7 +1058,7 @@ function drawCplot() {
     // harmonic number label (sparse for large N)
     const every = cfg.N <= 14 ? 1 : Math.ceil(cfg.N / 14);
     if (n === 1 || n === cfg.N || n % every === 0) {
-      el.appendChild(mk('text', { x: cx, y: R + 2, 'text-anchor': 'middle', fill: P.label, 'font-size': 10 }, String(n)));
+      el.appendChild(mk('text', { x: cx, y: cgeom.B + 14, 'text-anchor': 'middle', fill: P.label, 'font-size': 10 }, String(n)));
     }
   }
   
@@ -1166,6 +1262,9 @@ $('volume-sl').addEventListener('input', e => {
   if (audioGain) {
     audioGain.gain.setTargetAtTime(masterVolume * 0.3, audioCtx.currentTime, 0.05);
   }
+  if (kickGain) {
+    kickGain.gain.setTargetAtTime(masterVolume * 0.8, audioCtx.currentTime, 0.05);
+  }
 });
 
 document.querySelectorAll('#presets .mode-btn').forEach(b =>
@@ -1176,6 +1275,9 @@ $('play-btn').addEventListener('click', toggleAudio);
 
 // ── Satisfaction button ────────────────────────────────────────────
 $('satisfaction-btn').addEventListener('click', toggleSatisfaction);
+
+// ── MORE! button (kick drum) ───────────────────────────────────────
+$('more-btn').addEventListener('click', toggleKicks);
 
 // ── Init ───────────────────────────────────────────────────────────
 function init() {
