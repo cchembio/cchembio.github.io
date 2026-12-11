@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taylor am Potential-Minimum — vom Taylor-Polynom zum harmonischen Oszillator</title>
+<script>
+  // Apply the saved theme before first paint (light is the default)
+  try { if (localStorage.getItem('math1-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/math1.css">
+<style>
+:root {
+  --c-target: #16191d;          /* the potential V(r)                     */
+  --c-series: #c2185b;          /* the Taylor polynomial T_n               */
+  --c-hover:  #a66a00;          /* expansion point r_0 / hover highlight   */
+  --c-re:     #3d8f4e;          /* r_e marker line                         */
+}
+:root[data-theme="dark"] {
+  --c-target: #f0f6fc;
+  --c-series: #ff5c8a;
+  --c-hover:  #f2c14e;
+  --c-re:     #57c46a;
+}
+
+#left { width: 400px; min-width: 340px; }
+h1 .formula { display: block; margin-top: 4px; font-size: 16px; font-weight: 600; }
+h1 .formula .def { font-size: 0.85em; font-weight: 500; opacity: 0.75; }
+.intro { font-size: 14.5px; line-height: 1.55; }
+
+.preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.preset-grid .mode-btn { line-height: 1.3; padding: 7px 4px; font-size: 13px; }
+
+.chip-grid { display: grid; gap: 6px; margin-top: 8px; }
+.chip-grid .mode-btn { min-height: 34px; padding: 4px 4px; font-size: 12.5px; }
+
+/* Plot layout: main plot on top, term bars below */
+#right { padding: 14px 18px 12px; gap: 10px; }
+#wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+#main-card { flex: 1.5 1 0; min-height: 240px; display: flex; flex-direction: column; }
+#terms-card { flex: 1 1 0; min-height: 170px; display: flex; flex-direction: column; }
+.plot-body { flex: 1; min-height: 0; position: relative; }
+.plot-body svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; touch-action: none; }
+.plot-cap { margin-top: 5px; font-size: 13px; color: var(--muted); text-align: center; line-height: 1.45; }
+.legend { display: flex; justify-content: flex-end; gap: 16px; font-size: 12.5px; color: var(--muted); margin-top: 5px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 18px; height: 3.5px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+
+/* Card label row with reset-view button */
+.card-label-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.card-label-row .card-label { flex: 1; margin-bottom: 0; }
+.icon-btn {
+  width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--border);
+  background: transparent; color: var(--muted); font-size: 14px; font-weight: 700;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s ease; padding: 0; line-height: 1;
+}
+.icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+.icon-btn:active { transform: scale(0.95); }
+
+.min-btn {
+  width: 100%; min-height: 38px; margin-top: 8px; padding: 7px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.min-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.r-val.ok   { color: #2e7d32; }
+.r-val.warn { color: #b26a00; }
+:root[data-theme="dark"] .r-val.ok   { color: #57c46a; }
+:root[data-theme="dark"] .r-val.warn { color: #f2c14e; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* Term bar panel: pointer cursor (click to toggle) */
+#termsplot svg { cursor: pointer; }
+
+/* Narrow screens: stack the sidebar above the plots */
+@media (max-width: 820px) {
+  body { flex-direction: column; height: auto; overflow: auto; }
+  #left { width: 100%; min-width: 0; height: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--border); }
+  #right { height: 620px; overflow: visible; }
+}
+</style>
+</head>
+<body>
+
+<!-- Screen reader announcements -->
+<div id="a11y-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+<!-- ═══════════════════ LEFT PANEL ═══════════════════ -->
+<div id="left">
+
+  <div class="topbar">
+    <a href="../teaching.html" id="back-link">&#8592; Teaching</a>
+    <button class="theme-btn" id="theme-btn" aria-label="Dunkles Design">&#9790; Dunkel</button>
+  </div>
+
+  <h1>Taylor am Potential-Minimum
+    <span class="formula">V(r) = T<sub>n</sub>(r) + R<sub>n</sub>(r)<br><span class="def">am Minimum: T&#8322; = E&#8320; + &#189;k(r&minus;r&#8337;)&sup2;, &nbsp;k = V&Prime;(r&#8337;)</span></span>
+  </h1>
+
+  <p class="intro">
+    Am Minimum r&#8337; eines Molek&uuml;lpotentials V(r) verschwindet der
+    lineare Term der Taylor-Entwicklung &mdash; der quadratische Term wird zur
+    Parabel des harmonischen Oszillators mit Kraftkonstante k = V&Prime;(r&#8337;).
+    Dieser App entwickelt echte Molek&uuml;lpotentiale (Morse HCl, Lennard-Jones
+    Ne&ndash;Ne) am bewegbaren Punkt r&#8320;, &uuml;bersetzt die Kr&uuml;mmung in
+    die Schwingungswellenzahl &#957;&#771; = (1/2&#960;c)&#8730;(k/&#956;) und zeigt den
+    Isotopen-Effekt (HCl &rarr; DCl).
+  </p>
+
+  <div class="card">
+    <span class="card-label">Voreinstellungen</span>
+    <div class="preset-grid" id="presets">
+      <button class="mode-btn" data-preset="morse" aria-pressed="true">Morse (HCl)</button>
+      <button class="mode-btn" data-preset="lj" aria-pressed="false">Lennard-Jones (Ne&ndash;Ne)</button>
+    </div>
+    <p class="note">n bleibt beim Wechsel erhalten; r&#8320; springt zum
+      Minimum des neuen Potentials.</p>
+  </div>
+
+  <div class="card">
+    <span class="card-label">Parameter</span>
+    <div class="ctl-row" style="margin-top:0">
+      <label class="ctl-lbl" for="order-sl">Ordner n</label>
+      <span class="ctl-val" id="order-val">2</span>
+    </div>
+    <input type="range" id="order-sl" min="0" max="4" step="1" value="2" aria-label="Ordner des Taylor-Polynoms">
+    <p class="note">n = 0: Energie E&#8320;. n = 1: + linearer Term. n = 2:
+      Parabel des harmonischen Oszillators. n = 3/4: Anharmonizit&auml;t.</p>
+
+    <div class="ctl-row">
+      <label class="ctl-lbl" for="r0-sl">Position r&#8320;</label>
+      <span class="ctl-val" id="r0-val">1,275 &Aring;</span>
+    </div>
+    <input type="range" id="r0-sl" min="0.7" max="2" step="0.001" value="1.275" aria-label="Entwicklungspunkt r_0">
+    <button class="min-btn" id="to-min">&#8681; Zum Minimum (r&#8320; = r&#8337;)</button>
+    <p class="note">Auch direkt im Diagramm: den Punkt auf der Kurve greifen und ziehen.</p>
+
+    <div class="ctl-row">
+      <label class="ctl-lbl" for="mu-sl">Reduzierte Masse &#956;</label>
+      <span class="ctl-val" id="mu-val">0,98 amu</span>
+    </div>
+    <input type="range" id="mu-sl" min="0.5" max="12" step="0.001" value="0.9796" aria-label="Reduzierte Masse in atomaren Masseneinheiten">
+    <div class="chip-grid" id="chips" role="group" aria-label="Isotop-Voreinstellungen f&uuml;r die reduzierte Masse"></div>
+    <p class="note">Schweres Isotop &rArr; gr&ouml;&szlig;eres &#956; &rArr; tiefere
+      Schwingungswellenzahl: &#957;&#771; &prop; 1/&#8730;&#956; (Isotopen-Effekt).</p>
+  </div>
+
+  <div class="card">
+    <span class="card-label">Am Entwicklungspunkt r&#8320;</span>
+    <div class="r-row"><span class="r-key">E&#8320; = V(r&#8320;)</span><span class="r-val" id="info-e0">&mdash;</span></div>
+    <div class="r-row"><span class="r-key">k = V&Prime;(r&#8320;)</span><span class="r-val" id="info-k">&mdash;</span></div>
+    <div class="r-row"><span class="r-key">&#957;&#771; = &#8730;(k/&#956;)/(2&#960;c)</span><span class="r-val" id="info-nu">&mdash;</span></div>
+    <div class="r-row"><span class="r-key">Messwert &#957;&#771;</span><span class="r-val" id="info-meas">&mdash;</span></div>
+    <div class="r-row"><span class="r-key" id="info-bind-label">Bindungsenergie</span><span class="r-val" id="info-bind">&mdash;</span></div>
+    <div class="r-row"><span class="r-key">Status</span><span class="r-val" id="info-status">&mdash;</span></div>
+  </div>
+
+  <div class="callout">
+    <em>Mausrad</em> zoomt, <em>Ziehen</em> im Diagramm verschiebt die Ansicht,
+    <em>&#10227;</em> setzt sie zur&uuml;ck. Ein Klick auf einen Balken unten
+    blendet den Term c<sub>k</sub>(r&minus;r&#8320;)<sup>k</sup> ein.
+    <em>Am Minimum:</em> c&#8321; = 0 und c&#8322; = k/2 &mdash; die Schattierung
+    (Restglied) zeigt, wo die harmonische N&auml;herung versagt.
+  </div>
+
+</div>
+
+<!-- ═══════════════════ RIGHT PANEL ═══════════════════ -->
+<div id="right">
+  <div id="wrap">
+
+    <div class="card" id="main-card">
+      <div class="card-label-row">
+        <span class="card-label">Potential und Taylor-Polynom</span>
+        <button class="icon-btn" id="reset-view" title="Ansicht zur&uuml;cksetzen" aria-label="Ansicht zur&uuml;cksetzen">&#10227;</button>
+      </div>
+      <div class="plot-body" id="mainplot" role="img" aria-label="Diagramm: Potentialverlauf, Taylor-Polynom, Einzelglieder und Restglied"></div>
+      <div class="legend">
+        <span><i style="background:var(--c-target)"></i>Potential V(r)</span>
+        <span><i style="background:var(--c-series)"></i>Taylor-Polynom T&#8345;</span>
+        <span><i style="background:#4e79a7"></i>Einzelglieder</span>
+        <span><i style="background:var(--c-series); opacity:.25"></i>Restglied R&#8345;</span>
+        <span><i style="background:var(--c-re)"></i>r&#8337;</span>
+      </div>
+    </div>
+
+    <div class="card" id="terms-card">
+      <span class="card-label">Einzelglieder c&#8342; = V&#8317;&#7503;&#8318;(r&#8320;)/k!</span>
+      <div class="plot-body" id="termsplot" role="img" aria-label="Balken: Koeffizienten der Einzelglieder, klicken zum Ein- und Ausblenden"></div>
+      <div class="plot-cap">Am Minimum: c&#8321; = 0 und c&#8322; = k/2 &mdash; der harmonische Oszillator. Klick auf einen Balken blendet den Term ein/aus.</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const TAU = 2 * Math.PI;
+const FACT = [1, 1, 2, 6, 24];
+const SUP = ['\u2070', '\u00b9', '\u00b2', '\u00b3', '\u2074'];
+const TERM_COLORS = ['#4e79a7', '#59a14f', '#e15759', '#f28e2b', '#b07aa1'];
+const TERM_ROLES = ['E\u2080 (Nullpunkt)', 'linear (\u2248 0 am Minimum)', 'harmonisch (\u00bdk)', 'anharmonisch', 'anharmonisch'];
+const UNIT_K = ['eV', 'eV/\u00c5', 'eV/\u00c5\u00b2', 'eV/\u00c5\u00b3', 'eV/\u00c5\u2074'];
+
+// ── Unit conversions ───────────────────────────────────────────────
+const EV_A2_TO_N_M = 16.021766;    // 1 eV/Å² in N/m
+const AMU_TO_KG = 1.660539e-27;
+const C_CM_S = 2.99792458e10;      // cm/s
+const EV_TO_KJ_MOL = 96.48533;
+
+// ── Theme palette (read from the --c-* tokens in math1.css) ────────
+let P = {};
+function readPalette() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ['target', 'series', 'hover', 'grid', 'axis', 'label', 're'])
+    P[k] = cs.getPropertyValue('--c-' + k).trim();
+  P.muted = cs.getPropertyValue('--muted').trim();
+  P.card = cs.getPropertyValue('--card').trim();
+}
+function setTheme(dark) {
+  if (dark) document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem('math1-theme', dark ? 'dark' : 'light'); } catch (e) {}
+  $('theme-btn').textContent = dark ? '\u2600 Hell' : '\u263e Dunkel';
+  $('theme-btn').setAttribute('aria-label', dark ? 'Helles Design' : 'Dunkles Design');
+  readPalette();
+  renderAll();
+}
+$('theme-btn').addEventListener('click', () =>
+  setTheme(document.documentElement.dataset.theme !== 'dark'));
+
+// ── Presets: real molecular potentials, V in eV, r in Å ────────────
+const PRESETS = {
+  morse: {
+    label: 'Morse (HCl)',
+    x0: 0.7, x1: 2.0, re: 1.275, mu: 0.9796,
+    f: r => { const d = 1 - Math.exp(-1.87 * (r - 1.275)); return 4.60 * d * d; },
+    chips: [
+      { label: 'H\u00b3\u2075Cl', mu: 0.9796, meas: '2991 cm\u207b\u00b9 (H\u00b3\u2075Cl)' },
+      { label: 'D\u00b3\u2075Cl', mu: 1.9044, meas: '2145 cm\u207b\u00b9 (D\u00b3\u2075Cl)' }
+    ],
+    bindLabel: 'Bindungsenergie D\u2091',
+    bindValue: '4,60 eV'
+  },
+  lj: {
+    label: 'Lennard-Jones (Ne\u2013Ne)',
+    x0: 2.2, x1: 5.0, re: Math.pow(2, 1 / 6) * 2.84, mu: 10.09,
+    f: r => { const s = 2.84 / r, s6 = Math.pow(s, 6); return 4 * 0.0030678 * (s6 * s6 - s6); },
+    chips: [
+      { label: 'Ne\u2082', mu: 10.09, meas: '\u2248 24 cm\u207b\u00b9 (weicher vdW-Dimer)' }
+    ],
+    bindLabel: 'Wellentiefe \u03b5',
+    bindValue: '0,296 kJ/mol (\u2212\u03b5)'
+  }
+};
+
+// ── State ──────────────────────────────────────────────────────────
+const cfg = { fn: 'morse', n: 2, r0: PRESETS.morse.re, mu: PRESETS.morse.mu };
+let view = { x0: 0.7, x1: 2.0 };
+let termsOn = new Set();     // k values whose term curve is visible
+let hoverK = null;           // hovered term bar
+let drag = null;             // { kind: 'r0' | 'pan', … }
+
+// plot geometry
+const mg = { W: 0, H: 0, L: 0, R: 0, T: 0, B: 0 };   // main plot
+const tg = { W: 0, H: 0, L: 0, R: 0, T: 0, B: 0, mid: 0, unit: 0 };  // term bars
+
+// ── Math: numeric derivatives (central differences) ────────────────
+function derivs(r0) {
+  const f = PRESETS[cfg.fn].f;
+  const s = (PRESETS[cfg.fn].x1 - PRESETS[cfg.fn].x0) / 4;
+  const h1 = 1e-5 * s, h2 = 1e-3 * s, h3 = 5e-3 * s, h4 = 1e-2 * s;
+  const f0 = f(r0);
+  const d1 = (-f(r0 + 2 * h1) + 8 * f(r0 + h1) - 8 * f(r0 - h1) + f(r0 - 2 * h1)) / (12 * h1);
+  const d2 = (f(r0 + h2) - 2 * f0 + f(r0 - h2)) / (h2 * h2);
+  const d3 = (f(r0 + 2 * h3) - 2 * f(r0 + h3) + 2 * f(r0 - h3) - f(r0 - 2 * h3)) / (2 * h3 * h3 * h3);
+  const d4 = (f(r0 + 2 * h4) - 4 * f(r0 + h4) + 6 * f0 - 4 * f(r0 - h4) + f(r0 - 2 * h4)) / Math.pow(h4, 4);
+  return [f0, d1, d2, d3, d4];
+}
+function coeffs() {
+  const d = derivs(cfg.r0);
+  const out = [];
+  for (let k = 0; k <= cfg.n; k++) out.push(d[k] / FACT[k]);
+  return out;
+}
+function taylorAt(r, cs) {
+  const d = r - cfg.r0;
+  let s = 0;
+  for (let k = cs.length - 1; k >= 0; k--) s = s * d + cs[k];   // Horner
+  return s;
+}
+function termAt(k, r, cs) { return cs[k] * Math.pow(r - cfg.r0, k); }
+
+function harmonicInfo() {
+  const d = derivs(cfg.r0);
+  const kNm = d[2] * EV_A2_TO_N_M;
+  const muKg = cfg.mu * AMU_TO_KG;
+  const nu = kNm > 0 ? Math.sqrt(kNm / muKg) / (TAU * C_CM_S) : NaN;
+  return { E0: d[0], k: kNm, nu, atMin: Math.abs(cfg.r0 - PRESETS[cfg.fn].re) < 0.01 * PRESETS[cfg.fn].re };
+}
+function yRange() {
+  const f = PRESETS[cfg.fn].f;
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i <= 240; i++) {
+    const r = view.x0 + (view.x1 - view.x0) * i / 240;
+    const y = f(r);
+    if (isFinite(y) && Math.abs(y) < 1e6) {
+      if (y < lo) lo = y;
+      if (y > hi) hi = y;
+    }
+  }
+  if (!isFinite(lo)) { lo = -1; hi = 1; }
+  const span = (hi - lo) || 1;
+  return { y0: lo - 0.08 * span, y1: hi + 0.08 * span };
+}
+function maxR() {
+  const f = PRESETS[cfg.fn].f, cs = coeffs();
+  let m = 0;
+  for (let i = 0; i <= 400; i++) {
+    const r = view.x0 + (view.x1 - view.x0) * i / 400;
+    const v = f(r), t = taylorAt(r, cs);
+    if (isFinite(v) && isFinite(t)) m = Math.max(m, Math.abs(v - t));
+  }
+  return m;
+}
+function clampR0(r0) {
+  const ps = PRESETS[cfg.fn];
+  return Math.max(ps.x0, Math.min(ps.x1, r0));
+}
+
+// ── SVG helpers ────────────────────────────────────────────────────
+function mk(tag, a, t) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(a)) el.setAttribute(k, v);
+  if (t !== undefined) el.textContent = t;
+  return el;
+}
+function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+function ensureSvg(container) {
+  if (!container.querySelector('svg')) {
+    const svg = mk('svg', {});
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.style.width = '100%';
+    svg.style.height = '100%';
+    svg.style.display = 'block';
+    container.appendChild(svg);
+  }
+}
+
+// ── Tick helpers ───────────────────────────────────────────────────
+function niceTicks(lo, hi, count) {
+  const span = hi - lo;
+  if (span <= 0) return [lo];
+  const raw = span / count;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  let step = mag * 10;
+  for (const m of [1, 2, 5, 10]) { if (mag * m >= raw) { step = mag * m; break; } }
+  const out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step)
+    out.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+  return out;
+}
+function fmtTick(v) {
+  if (Math.abs(v) >= 1000) return v.toExponential(0).replace('-', '\u2212');
+  const s = (Math.round(v * 1e6) / 1e6).toString();
+  return s.replace('-', '\u2212');
+}
+function fmtNum(v, dec) {
+  if (!isFinite(v)) return '\u2014';
+  if (Math.abs(v) >= 1000) {
+    const parts = v.toExponential(2).split('e');
+    const e = parseInt(parts[1], 10);
+    const sign = e < 0 ? '\u207b' : '';
+    const sup = String(Math.abs(e)).split('').map(d => SUP[d]).join('');
+    return parts[0].replace('.', ',') + ' \u00d7 10' + sign + sup;
+  }
+  return v.toFixed(dec === undefined ? 3 : dec).replace('.', ',');
+}
+
+// ── Layout computation ─────────────────────────────────────────────
+function measure() {
+  ensureSvg($('mainplot'));
+  ensureSvg($('termsplot'));
+
+  let r = $('mainplot').getBoundingClientRect();
+  const padL = 56, padR = 14, padT = 12, padB = 30;
+  mg.L = padL; mg.R = r.width - padR; mg.T = padT; mg.B = r.height - padB;
+  mg.W = Math.max(40, mg.R - mg.L);
+  mg.H = Math.max(40, mg.B - mg.T);
+
+  r = $('termsplot').getBoundingClientRect();
+  tg.L = 50; tg.R = r.width - 12; tg.T = 10; tg.B = r.height - 26;
+  tg.W = Math.max(40, tg.R - tg.L);
+  tg.H = Math.max(40, tg.B - tg.T);
+  tg.mid = tg.T + tg.H / 2;
+  const cs = coeffs();
+  const maxV = Math.max(0.5, ...cs.map(Math.abs));
+  tg.unit = (tg.H / 2 - 10) / maxV;
+}
+
+// ── Main plot ──────────────────────────────────────────────────────
+function pathFrom(pts, X, Y) {
+  let d = '', pen = false;
+  for (const [x, y] of pts) {
+    const ok = isFinite(y) && Math.abs(y) < 1e6;
+    if (!ok) { pen = false; continue; }
+    d += (pen ? 'L' : 'M') + X(x).toFixed(2) + ',' + Y(y).toFixed(2);
+    pen = true;
+  }
+  return d;
+}
+function remainderFill(fPts, tPts, X, Y) {
+  const polys = [];
+  let seg = [];
+  for (let i = 0; i < fPts.length; i++) {
+    const ok = isFinite(fPts[i][1]) && isFinite(tPts[i][1]) &&
+               Math.abs(fPts[i][1]) < 1e6 && Math.abs(tPts[i][1]) < 1e6;
+    if (ok) seg.push(i);
+    else { if (seg.length > 1) polys.push(seg); seg = []; }
+  }
+  if (seg.length > 1) polys.push(seg);
+  return polys.map(idx => {
+    let d = '';
+    for (const i of idx) d += (d ? 'L' : 'M') + X(fPts[i][0]).toFixed(2) + ',' + Y(fPts[i][1]).toFixed(2);
+    for (let j = idx.length - 1; j >= 0; j--) {
+      const i = idx[j];
+      d += 'L' + X(tPts[i][0]).toFixed(2) + ',' + Y(tPts[i][1]).toFixed(2);
+    }
+    return d + 'Z';
+  });
+}
+
+function drawMain() {
+  const el = $('mainplot').querySelector('svg');
+  clear(el);
+  const ps = PRESETS[cfg.fn];
+  const { y0, y1 } = yRange();
+  const X = r => mg.L + (r - view.x0) / (view.x1 - view.x0) * mg.W;
+  const Y = y => mg.T + (y1 - y) / (y1 - y0) * mg.H;
+
+  const clip = mk('clipPath', { id: 'mainclip' });
+  clip.appendChild(mk('rect', { x: mg.L, y: mg.T, width: mg.W, height: mg.H }));
+  el.appendChild(clip);
+
+  // x ticks
+  for (const v of niceTicks(view.x0, view.x1, 8)) {
+    const xx = X(v);
+    if (xx < mg.L - 1 || xx > mg.R + 1) continue;
+    el.appendChild(mk('line', { x1: xx, y1: mg.T, x2: xx, y2: mg.B, stroke: P.grid, 'stroke-width': 1 }));
+    el.appendChild(mk('text', { x: xx, y: mg.B + 16, 'text-anchor': 'middle', fill: P.label, 'font-size': 11 }, fmtTick(v)));
+  }
+  // y ticks
+  for (const v of niceTicks(y0, y1, 6)) {
+    const yy = Y(v);
+    el.appendChild(mk('line', { x1: mg.L, y1: yy, x2: mg.R, y2: yy,
+      stroke: v === 0 ? P.axis : P.grid, 'stroke-width': v === 0 ? 1.2 : 1 }));
+    el.appendChild(mk('text', { x: mg.L - 7, y: yy + 4, 'text-anchor': 'end', fill: P.label, 'font-size': 11 }, fmtTick(v)));
+  }
+  // axis titles
+  el.appendChild(mk('text', { x: mg.R, y: mg.B + 27, 'text-anchor': 'end', fill: P.muted, 'font-size': 11.5 }, 'r (\u00c5)'));
+  el.appendChild(mk('text', { x: mg.L + 2, y: mg.T + 10, fill: P.muted, 'font-size': 11.5 }, 'V (eV)'));
+
+  // sample V and T_n
+  const cs = coeffs();
+  const N = 320;
+  const fPts = [], tPts = [];
+  for (let i = 0; i <= N; i++) {
+    const r = view.x0 + (view.x1 - view.x0) * i / N;
+    fPts.push([r, ps.f(r)]);
+    tPts.push([r, taylorAt(r, cs)]);
+  }
+
+  // remainder shading (between V and T_n)
+  for (const d of remainderFill(fPts, tPts, X, Y))
+    el.appendChild(mk('path', { d, fill: P.series, opacity: 0.12, stroke: 'none' }));
+
+  // r_e marker line
+  if (ps.re > view.x0 && ps.re < view.x1) {
+    const xr = X(ps.re);
+    el.appendChild(mk('line', { x1: xr, y1: mg.T, x2: xr, y2: mg.B,
+      stroke: P.re, 'stroke-width': 1.2, 'stroke-dasharray': '5,4', opacity: 0.8 }));
+    el.appendChild(mk('text', { x: xr + 4, y: mg.T + 12, fill: P.re, 'font-size': 11.5, 'font-weight': 600 }, 'r\u2091'));
+  }
+
+  // curves (clipped)
+  const gCurves = mk('g', { 'clip-path': 'url(#mainclip)' });
+  el.appendChild(gCurves);
+  gCurves.appendChild(mk('path', { d: pathFrom(fPts, X, Y), fill: 'none', stroke: P.target, 'stroke-width': 2.2, 'stroke-linejoin': 'round' }));
+  gCurves.appendChild(mk('path', { d: pathFrom(tPts, X, Y), fill: 'none', stroke: P.series, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+
+  // individual term curves (toggled + hovered)
+  const shown = new Set(termsOn);
+  if (hoverK !== null) shown.add(hoverK);
+  for (const k of shown) {
+    const kPts = [];
+    for (let i = 0; i <= N; i++) {
+      const r = view.x0 + (view.x1 - view.x0) * i / N;
+      kPts.push([r, termAt(k, r, cs)]);
+    }
+    gCurves.appendChild(mk('path', { d: pathFrom(kPts, X, Y), fill: 'none',
+      stroke: TERM_COLORS[k], 'stroke-width': 1.6, 'stroke-linejoin': 'round', opacity: 0.9 }));
+  }
+  if (hoverK !== null)
+    el.appendChild(mk('text', { x: mg.R - 6, y: mg.T + 30, 'text-anchor': 'end',
+      fill: TERM_COLORS[hoverK], 'font-size': 12, 'font-weight': 700 }, 'Term ' + hoverK));
+
+  // development point r_0: dashed line + dot on the curve
+  const v0 = ps.f(cfg.r0);
+  if (isFinite(v0) && Math.abs(v0) < 1e6) {
+    el.appendChild(mk('line', { x1: X(cfg.r0), y1: mg.T, x2: X(cfg.r0), y2: mg.B,
+      stroke: P.hover, 'stroke-width': 1.2, 'stroke-dasharray': '5,4', opacity: 0.8 }));
+    el.appendChild(mk('circle', { cx: X(cfg.r0), cy: Y(v0), r: 6,
+      fill: P.hover, stroke: P.card, 'stroke-width': 2 }));
+  }
+}
+
+// ── Term bars ──────────────────────────────────────────────────────
+function termText(k, c) {
+  return 'k = ' + k + ' · c' + SUP[k] + ' = ' + fmtNum(c) + ' ' + UNIT_K[k] + ' · ' + TERM_ROLES[k];
+}
+
+function drawTerms() {
+  const el = $('termsplot').querySelector('svg');
+  clear(el);
+  const cs = coeffs();
+  const m = cfg.n + 1;
+  const step = tg.W / m;
+
+  // zero line and ±1 grid
+  el.appendChild(mk('line', { x1: tg.L - 6, y1: tg.mid, x2: tg.R, y2: tg.mid,
+    stroke: P.axis, 'stroke-width': 1.2 }));
+  for (const s of [1, -1]) {
+    const yy = tg.mid - s * tg.unit;
+    if (yy > tg.T && yy < tg.B) {
+      el.appendChild(mk('line', { x1: tg.L - 6, y1: yy, x2: tg.R, y2: yy,
+        stroke: P.grid, 'stroke-width': 1, 'stroke-dasharray': '4,4' }));
+      el.appendChild(mk('text', { x: tg.L - 10, y: yy + 3.5, 'text-anchor': 'end',
+        fill: P.muted, 'font-size': 9.5 }, s > 0 ? '+1' : '\u22121'));
+    }
+  }
+  el.appendChild(mk('text', { x: tg.L - 10, y: tg.mid + 3.5, 'text-anchor': 'end',
+    fill: P.label, 'font-size': 10.5 }, '0'));
+
+  const barW = Math.min(26, Math.max(4, step * 0.5));
+  const top = tg.mid - (tg.H / 2 - 10);
+  const bot = tg.mid + (tg.H / 2 - 10);
+  for (let k = 0; k <= cfg.n; k++) {
+    const cx = tg.L + (k + 0.5) * step;
+    const c = cs[k];
+    const on = termsOn.has(k);
+
+    // thin slot marker
+    el.appendChild(mk('line', { x1: cx, y1: top, x2: cx, y2: bot, stroke: P.grid, 'stroke-width': 1 }));
+    // zero stub (always a visible handle)
+    el.appendChild(mk('rect', { x: cx - barW / 2, y: tg.mid - 2, width: barW, height: 4,
+      fill: TERM_COLORS[k], opacity: on ? 0.65 : 0.3, rx: 1.5 }));
+    // value bar
+    const hgt = Math.abs(c) * tg.unit;
+    if (hgt >= 0.5) {
+      const yT = c >= 0 ? tg.mid - hgt : tg.mid;
+      const yB = c >= 0 ? tg.mid : tg.mid + hgt;
+      const rect = mk('rect', { x: cx - barW / 2, y: yT, width: barW,
+        height: Math.max(1.5, hgt), fill: TERM_COLORS[k], rx: 2 });
+      if (!on) rect.setAttribute('opacity', '0.45');
+      if (hoverK === k) { rect.setAttribute('stroke', P.hover); rect.setAttribute('stroke-width', '2'); }
+      el.appendChild(rect);
+    }
+    // k label
+    el.appendChild(mk('text', { x: cx, y: tg.B + 16, 'text-anchor': 'middle',
+      fill: P.label, 'font-size': 10 }, String(k)));
+  }
+
+  // hover tooltip
+  if (hoverK !== null) {
+    const k = hoverK, c = cs[k];
+    const text = termText(k, c);
+    const fontSize = 11;
+    const textWidth = Math.min(tg.W - 16, Math.max(120, text.length * 6.2 + 20));
+    const cx = tg.L + (k + 0.5) * step;
+    const bgX = Math.max(tg.L - 40, Math.min(cx - textWidth / 2, tg.R - textWidth + 40));
+    const bgY = tg.T + 4;
+    el.appendChild(mk('rect', { x: bgX + 2, y: bgY + 2, width: textWidth, height: 22,
+      fill: '#000', opacity: 0.2, rx: 6 }));
+    el.appendChild(mk('rect', { x: bgX, y: bgY, width: textWidth, height: 22,
+      fill: P.card, stroke: P.hover, 'stroke-width': 1.5, rx: 6, opacity: 0.98 }));
+    el.appendChild(mk('text', { x: bgX + textWidth / 2, y: bgY + 15, 'text-anchor': 'middle',
+      fill: P.label, 'font-size': fontSize, 'font-weight': 500 }, text));
+  }
+}
+
+// ── Info card ──────────────────────────────────────────────────────
+function updateInfo() {
+  const ps = PRESETS[cfg.fn];
+  const h = harmonicInfo();
+
+  let e0 = fmtNum(h.E0) + ' eV';
+  if (cfg.fn === 'lj') e0 += '  (' + fmtNum(h.E0 * EV_TO_KJ_MOL) + ' kJ/mol)';
+  $('info-e0').textContent = e0;
+
+  $('info-k').textContent = isFinite(h.k) ? fmtNum(h.k, 1) + ' N/m' : '\u2014';
+
+  $('info-nu').textContent = isFinite(h.nu)
+    ? fmtNum(h.nu, 1) + ' cm\u207b\u00b9'
+    : '\u2014 (k < 0)';
+
+  const chip = ps.chips.find(c => Math.abs(cfg.mu - c.mu) < 0.005);
+  $('info-meas').textContent = chip ? chip.meas : '\u2014';
+
+  $('info-bind-label').textContent = ps.bindLabel;
+  $('info-bind').textContent = ps.bindValue;
+
+  const st = $('info-status');
+  st.textContent = h.atMin ? '\u2713 r\u2080 am Minimum (c\u2081 = 0)' : '\u26a0 nicht am Minimum (c\u2081 \u2260 0)';
+  st.className = 'r-val ' + (h.atMin ? 'ok' : 'warn');
+}
+
+// ── Render ─────────────────────────────────────────────────────────
+function renderAll() {
+  measure();
+  drawMain();
+  drawTerms();
+  updateInfo();
+}
+
+// ── Interaction: presets ───────────────────────────────────────────
+function setActiveButton() {
+  document.querySelectorAll('#presets .mode-btn').forEach(b =>
+    b.setAttribute('aria-pressed', b.dataset.preset === cfg.fn));
+}
+function renderChips() {
+  const ps = PRESETS[cfg.fn];
+  const box = $('chips');
+  clear(box);
+  box.style.gridTemplateColumns = 'repeat(' + ps.chips.length + ', 1fr)';
+  ps.chips.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'mode-btn';
+    b.textContent = c.label + ' ' + c.mu.toFixed(2);
+    b.setAttribute('aria-pressed', Math.abs(cfg.mu - c.mu) < 0.005 ? 'true' : 'false');
+    b.addEventListener('click', () => {
+      cfg.mu = c.mu;
+      $('mu-sl').value = c.mu;
+      $('mu-val').textContent = fmtNum(c.mu, 2) + ' amu';
+      renderChips();
+      renderAll();
+      announce('Reduzierte Masse ' + c.label + ': ' + fmtNum(c.mu, 2) + ' amu');
+    });
+    box.appendChild(b);
+  });
+}
+function applyPreset(name) {
+  cfg.fn = name;
+  const ps = PRESETS[name];
+  view = { x0: ps.x0, x1: ps.x1 };
+  cfg.r0 = ps.re;
+  cfg.mu = ps.mu;
+  for (const k of [...termsOn]) termsOn.delete(k);
+  $('r0-sl').min = ps.x0;
+  $('r0-sl').max = ps.x1;
+  $('r0-sl').step = (ps.x1 - ps.x0) / 500;
+  $('r0-sl').value = cfg.r0;
+  $('r0-val').textContent = cfg.r0.toFixed(3).replace('.', ',') + ' \u00c5';
+  $('mu-sl').value = cfg.mu;
+  $('mu-val').textContent = fmtNum(cfg.mu, 2) + ' amu';
+  termsOn = new Set();
+  setActiveButton();
+  renderChips();
+  renderAll();
+}
+document.querySelectorAll('#presets .mode-btn').forEach(b =>
+  b.addEventListener('click', () => {
+    applyPreset(b.dataset.preset);
+    announce('Potential ' + PRESETS[b.dataset.preset].label + ' geladen');
+  }));
+
+// ── Interaction: sliders ───────────────────────────────────────────
+$('order-sl').addEventListener('input', e => {
+  cfg.n = +e.target.value;
+  $('order-val').textContent = cfg.n;
+  for (const k of [...termsOn]) if (k > cfg.n) termsOn.delete(k);
+  renderAll();
+});
+$('r0-sl').addEventListener('input', e => {
+  cfg.r0 = clampR0(+e.target.value);
+  $('r0-val').textContent = cfg.r0.toFixed(3).replace('.', ',') + ' \u00c5';
+  renderAll();
+});
+$('mu-sl').addEventListener('input', e => {
+  cfg.mu = +e.target.value;
+  $('mu-val').textContent = fmtNum(cfg.mu, 2) + ' amu';
+  renderChips();
+  renderAll();
+});
+$('to-min').addEventListener('click', () => {
+  cfg.r0 = PRESETS[cfg.fn].re;
+  $('r0-sl').value = cfg.r0;
+  $('r0-val').textContent = cfg.r0.toFixed(3).replace('.', ',') + ' \u00c5';
+  renderAll();
+  announce('Entwicklungspunkt am Minimum: r_0 = r_e');
+});
+
+// ── Interaction: main plot (drag r0, pan, zoom, reset) ────────────
+function mainPos(e) {
+  const r = $('mainplot').getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+$('mainplot').addEventListener('pointerdown', e => {
+  const p = mainPos(e);
+  const ps = PRESETS[cfg.fn];
+  const v0 = ps.f(cfg.r0);
+  const { y0, y1 } = yRange();
+  const Xa = mg.L + (cfg.r0 - view.x0) / (view.x1 - view.x0) * mg.W;
+  const Ya = mg.T + (y1 - v0) / (y1 - y0) * mg.H;
+  if (isFinite(v0) && Math.abs(v0) < 1e6 && Math.hypot(p.x - Xa, p.y - Ya) < 16) {
+    drag = { kind: 'r0' };
+  } else {
+    drag = { kind: 'pan', px: p.x, x0: view.x0, x1: view.x1 };
+  }
+  $('mainplot').setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+$('mainplot').addEventListener('pointermove', e => {
+  if (!drag) return;
+  const p = mainPos(e);
+  if (drag.kind === 'r0') {
+    const r0 = view.x0 + (p.x - mg.L) / mg.W * (view.x1 - view.x0);
+    cfg.r0 = clampR0(r0);
+    $('r0-sl').value = cfg.r0;
+    $('r0-val').textContent = cfg.r0.toFixed(3).replace('.', ',') + ' \u00c5';
+    renderAll();
+  } else {
+    const dx = (p.x - drag.px) / mg.W * (drag.x1 - drag.x0);
+    view.x0 = drag.x0 - dx;
+    view.x1 = drag.x1 - dx;
+    renderAll();
+  }
+});
+$('mainplot').addEventListener('pointerup', () => { drag = null; });
+$('mainplot').addEventListener('pointercancel', () => { drag = null; });
+
+$('mainplot').addEventListener('wheel', e => {
+  e.preventDefault();
+  const p = mainPos(e);
+  const span = view.x1 - view.x0;
+  const cx = view.x0 + (p.x - mg.L) / mg.W * span;
+  const ps = PRESETS[cfg.fn];
+  const span0 = ps.x1 - ps.x0;
+  const ns = Math.max(span0 / 60, Math.min(span0 * 6, span * Math.exp(e.deltaY * 0.0012)));
+  const frac = (cx - view.x0) / span;
+  view.x0 = cx - frac * ns;
+  view.x1 = view.x0 + ns;
+  renderAll();
+}, { passive: false });
+
+$('reset-view').addEventListener('click', () => {
+  const ps = PRESETS[cfg.fn];
+  view = { x0: ps.x0, x1: ps.x1 };
+  renderAll();
+});
+
+// ── Interaction: term bars (hover + click toggle) ──────────────────
+function termIndex(px, py) {
+  if (px < tg.L - 6 || px > tg.R + 6 || py < tg.T - 6 || py > tg.B + 8) return null;
+  const step = tg.W / (cfg.n + 1);
+  const k = Math.floor((px - tg.L) / step);
+  if (k < 0 || k > cfg.n) return null;
+  return k;
+}
+function termsPos(e) {
+  const r = $('termsplot').getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+$('termsplot').addEventListener('pointermove', e => {
+  const p = termsPos(e);
+  const k = termIndex(p.x, p.y);
+  if (k !== hoverK) { hoverK = k; drawMain(); drawTerms(); }
+});
+$('termsplot').addEventListener('pointerleave', () => {
+  if (hoverK !== null) { hoverK = null; drawMain(); drawTerms(); }
+});
+$('termsplot').addEventListener('click', e => {
+  const p = termsPos(e);
+  const k = termIndex(p.x, p.y);
+  if (k === null) return;
+  if (termsOn.has(k)) termsOn.delete(k); else termsOn.add(k);
+  drawMain();
+  drawTerms();
+});
+
+// ── Window resize ──────────────────────────────────────────────────
+let rsTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(rsTimer);
+  rsTimer = setTimeout(() => renderAll(), 60);
+});
+
+// ── Screen reader announcements ────────────────────────────────────
+function announce(message) {
+  const el = $('a11y-announcer');
+  if (el) {
+    el.textContent = '';
+    setTimeout(() => { el.textContent = message; }, 100);
+  }
+}
+
+// ── Init ───────────────────────────────────────────────────────────
+function init() {
+  readPalette();
+  applyPreset('morse');
+  $('order-val').textContent = cfg.n;
+  // Wait for layout to settle
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => renderAll());
+  });
+}
+init();
+</script>
+</body>
+</html>
