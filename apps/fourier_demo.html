@@ -323,21 +323,41 @@ let kickMode = false;
 let kickGain = null;
 const SATISFACTION_BEATS = [0, 429, 857, 1286, 1714, 2143, 2571, 3000];  // 8 beats in the 2-bar loop
 
+// Soft-clip curve (tanh) for the round, saturated 808 sound — built once
+const KICK_CURVE = (() => {
+  const n = 1024, drive = 2.2, curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1;
+    curve[i] = Math.tanh(drive * x);
+  }
+  return curve;
+})();
+
 function playKick(time) {
   if (!audioCtx || !kickGain) return;
-  // Main body: slow pitch drop (140 → 48 Hz over 120 ms) for a deep,
-  // boomy 808 sub-thump with a long tail
+  // Main body: slow pitch drop (140 → 48 Hz over 120 ms), soft-clipped
+  // through a tanh waveshaper for a round, saturated 808 sub-thump
   const osc = audioCtx.createOscillator();
+  const shaper = audioCtx.createWaveShaper();
+  shaper.curve = KICK_CURVE;
+  shaper.oversample = '2x';
   const gain = audioCtx.createGain();
   osc.type = 'sine';
   osc.frequency.setValueAtTime(140, time);
   osc.frequency.exponentialRampToValueAtTime(48, time + 0.12);
-  gain.gain.setValueAtTime(1.0, time);
+  gain.gain.setValueAtTime(1.5, time);  // drive the shaper for roundness
   gain.gain.exponentialRampToValueAtTime(0.001, time + 0.7);
-  osc.connect(gain);
+  osc.connect(shaper);
+  shaper.connect(gain);
   gain.connect(kickGain);
   osc.start(time);
   osc.stop(time + 0.8);
+  // Clean up the short-lived nodes
+  const cleanupId = setTimeout(() => {
+    try { osc.disconnect(); shaper.disconnect(); gain.disconnect(); } catch (e) {}
+    cleanupTimeouts = cleanupTimeouts.filter(id => id !== cleanupId);
+  }, 1000);
+  cleanupTimeouts.push(cleanupId);
   // Soft, low click transient (just enough transient, no snap)
   const click = audioCtx.createOscillator();
   const clickGain = audioCtx.createGain();
@@ -350,6 +370,11 @@ function playKick(time) {
   clickGain.connect(kickGain);
   click.start(time);
   click.stop(time + 0.025);
+  const cleanupId2 = setTimeout(() => {
+    try { click.disconnect(); clickGain.disconnect(); } catch (e) {}
+    cleanupTimeouts = cleanupTimeouts.filter(id => id !== cleanupId2);
+  }, 1000);
+  cleanupTimeouts.push(cleanupId2);
 }
 
 function toggleKicks() {
