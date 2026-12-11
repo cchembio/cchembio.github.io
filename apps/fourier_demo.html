@@ -132,13 +132,13 @@ h1 .formula { display: block; margin-top: 4px; font-size: 17px; font-weight: 600
   </div>
 
   <h1>Fourier-Reihen
-    <span class="formula">f(t) = a₀ + Σ<sub>n</sub> [aₙ cos(2πnνt) + bₙ sin(2πnνt)]</span>
+    <span class="formula">f(t) = a₀ + Σ<sub>n</sub> [aₙ cos(nωt) + bₙ sin(nωt)],&nbsp; ω = 2π/T</span>
   </h1>
 
   <p class="intro">
     Jede periodische Funktion lässt sich als Summe von Sinus- und Kosinus-Termen
     (Harmonische) schreiben. Die Koeffizienten <b>aₙ</b> und <b>bₙ</b> bestimmen,
-    wie stark jede Frequenz <b>n·ν</b> vertreten ist — unten mit der Maus einstellen
+    wie stark jede Frequenz <b>n·ω</b> vertreten ist — unten mit der Maus einstellen
     (Balken ziehen), oder die Kurve oben direkt von Hand einzeichnen.
   </p>
 
@@ -167,11 +167,11 @@ h1 .formula { display: block; margin-top: 4px; font-size: 17px; font-weight: 600
       direkt in den Koeffizienten-Balken gezeigt.</p>
 
     <div class="ctl-row">
-      <label class="ctl-lbl" for="freq-sl">Grundfrequenz ν <small>(Hz)</small></label>
-      <span class="ctl-val" id="freq-val">100 <small>Hz</small></span>
+      <label class="ctl-lbl" for="freq-sl">Grundfrequenz ω <small>(rad/s)</small></label>
+      <span class="ctl-val" id="freq-val">628.3 <small>rad/s</small></span>
     </div>
-    <input type="range" id="freq-sl" min="20" max="440" step="1" value="100" aria-label="Grundfrequenz">
-    <p class="note">Nur die Zeitachse (und damit die Periodenlänge T = 1/ν) ändert sich —
+    <input type="range" id="freq-sl" min="125.66" max="2764.60" step="0.1" value="628.32" aria-label="Grundfrequenz omega in rad/s">
+    <p class="note">Nur die Zeitachse (und damit die Periodenlänge T = 2π/ω) ändert sich —
       die Koeffizienten bleiben unverändert.</p>
 
     <div class="ctl-row">
@@ -424,8 +424,8 @@ function playSatisfactionLoop() {
     loopTimeout(() => {
       if (!satisfactionMode || !isPlaying) return;
       cfg.f = note.f;
-      $('freq-val').innerHTML = cfg.f.toFixed(0) + ' <small>Hz</small>';
-      $('freq-sl').value = cfg.f;
+      $('freq-val').innerHTML = (cfg.f * TAU).toFixed(1) + ' <small>rad/s</small>';
+      $('freq-sl').value = cfg.f * TAU;
       updateAudio();
       // Set gain to full
       if (audioGain) {
@@ -1293,8 +1293,8 @@ $('terms-sl').addEventListener('input', e => {
   measure(); renderAll();
 });
 $('freq-sl').addEventListener('input', e => {
-  cfg.f = +e.target.value;
-  $('freq-val').innerHTML = cfg.f.toFixed(0) + ' <small>Hz</small>';
+  cfg.f = +e.target.value / TAU;  // slider shows omega (rad/s), internal is Hz
+  $('freq-val').innerHTML = (+e.target.value).toFixed(1) + ' <small>rad/s</small>';
   if (satisfactionMode) stopSatisfaction();
   else if (isPlaying) updateAudio();  // pitch follows in real-time
   renderAll();
@@ -1336,7 +1336,7 @@ $('more-btn').addEventListener('click', toggleKicks);
 function init() {
   readPalette();
   applyPreset('sine');
-  $('freq-val').innerHTML = cfg.f.toFixed(0) + ' <small>Hz</small>';
+  $('freq-val').innerHTML = (cfg.f * TAU).toFixed(1) + ' <small>rad/s</small>';
   $('a0-val').textContent = fmtNum(cfg.a0);
   $('terms-val').textContent = cfg.N;
   // Wait for layout to settle
