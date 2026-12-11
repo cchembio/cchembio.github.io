@@ -69,12 +69,12 @@ h1 .formula { display: block; margin-top: 4px; font-size: 17px; font-weight: 600
 #cplot svg { cursor: default; }
 #cplot svg:hover { cursor: ns-resize; }
 
-/* Satisfaction pulse effect - flashes on each beat */
-#right.pulse {
-  transition: background-color 0.08s ease-out;
-}
-#right.pulse-flash {
-  background-color: rgba(220, 20, 60, 0.15) !important;  /* crimson flash */
+/* Satisfaction pulse effect - graph lines throb to the beat */
+/* Easy to remove: just delete these rules and the pulse() call in playSatisfactionLoop() */
+.satisfaction-pulse #fplot svg path,
+.satisfaction-pulse #cplot svg path {
+  stroke-width: 5px !important;  /* Thicker lines on beat (normal is 3px) */
+  transition: stroke-width 0.08s ease-out;
 }
 
 /* Satisfaction button */
@@ -316,14 +316,15 @@ function playSatisfactionLoop() {
   if (!satisfactionMode) return;
   
   const startTime = Date.now();
-  const rightPanel = $('right');
   
-  // Trigger visual pulse on right panel
-  function triggerPulse() {
+  // Trigger graph line pulse on each beat
+  // Easy to remove: delete the pulse() call below
+  function pulse() {
+    const rightPanel = $('right');
     if (!satisfactionMode || !rightPanel) return;
-    rightPanel.classList.add('pulse-flash');
+    rightPanel.classList.add('satisfaction-pulse');
     setTimeout(() => {
-      if (rightPanel) rightPanel.classList.remove('pulse-flash');
+      if (rightPanel) rightPanel.classList.remove('satisfaction-pulse');
     }, 80);
   }
   
@@ -342,8 +343,8 @@ function playSatisfactionLoop() {
       if (audioGain) {
         audioGain.gain.setTargetAtTime(masterVolume * 0.3, audioCtx.currentTime, 0.01);
       }
-      // Trigger visual pulse
-      triggerPulse();
+      // Trigger graph pulse
+      pulse();
     }, noteTime);
     
     // Schedule note off (create gap for rhythm)
