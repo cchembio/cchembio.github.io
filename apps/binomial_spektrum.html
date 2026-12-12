@@ -645,6 +645,11 @@ function setMode(mode) {
   if (mode === 'free') {
     state.preset = null;
     if (state.n > 12) state.n = 4;
+  } else if (mode === 'nmr') {
+    // keep the user's n (slider range 1–12); match a preset if there is one
+    state.n = Math.min(12, Math.max(1, state.n));
+    const p = PRESETS.find(q => q.mode === 'nmr' && q.n === state.n);
+    state.preset = p ? p.id : null;
   } else {
     const p = PRESETS.find(q => q.mode === mode && q.n === state.n) || PRESETS.find(q => q.mode === mode);
     state.preset = p.id;

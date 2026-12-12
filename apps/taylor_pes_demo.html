@@ -15,12 +15,14 @@
   --c-series: #c2185b;          /* the Taylor polynomial T_n               */
   --c-hover:  #a66a00;          /* expansion point r_0 / hover highlight   */
   --c-re:     #3d8f4e;          /* r_e marker line                         */
+  --c-term:   #4e79a7;          /* individual terms (1st colour)           */
 }
 :root[data-theme="dark"] {
   --c-target: #f0f6fc;
   --c-series: #ff5c8a;
   --c-hover:  #f2c14e;
   --c-re:     #57c46a;
+  --c-term:   #5b9bd5;
 }
 
 #left { width: 400px; min-width: 340px; }
@@ -185,7 +187,7 @@ h1 .formula .def { font-size: 0.85em; font-weight: 500; opacity: 0.75; }
       <div class="legend">
         <span><i style="background:var(--c-target)"></i>Potential V(r)</span>
         <span><i style="background:var(--c-series)"></i>Taylor-Polynom T&#8345;</span>
-        <span><i style="background:#4e79a7"></i>Einzelglieder</span>
+        <span><i style="background:var(--c-term)"></i>Einzelglieder</span>
         <span><i style="background:var(--c-series); opacity:.25"></i>Restglied R&#8345;</span>
         <span><i style="background:var(--c-re)"></i>r&#8337;</span>
       </div>
@@ -229,6 +231,7 @@ function readPalette() {
     P[k] = cs.getPropertyValue('--c-' + k).trim();
   P.muted = cs.getPropertyValue('--muted').trim();
   P.card = cs.getPropertyValue('--card').trim();
+  TERM_COLORS[0] = cs.getPropertyValue('--c-term').trim() || TERM_COLORS[0];
 }
 function setTheme(dark) {
   if (dark) document.documentElement.dataset.theme = 'dark';
@@ -392,9 +395,14 @@ function niceTicks(lo, hi, count) {
   return out;
 }
 function fmtTick(v) {
-  if (Math.abs(v) >= 1000) return v.toExponential(0).replace('-', '\u2212');
+  if (Math.abs(v) >= 1000) {
+    const parts = v.toExponential(0).split('e');
+    const e = parseInt(parts[1], 10);
+    const supStr = String(Math.abs(e)).split('').map(d => SUP[d]).join('');
+    return parts[0].replace('-', '\u2212') + ' \u00d7 10' + supStr;
+  }
   const s = (Math.round(v * 1e6) / 1e6).toString();
-  return s.replace('-', '\u2212');
+  return s.replace('.', ',').replace('-', '\u2212');
 }
 function fmtNum(v, dec) {
   if (!isFinite(v)) return '\u2014';
@@ -667,7 +675,7 @@ function renderChips() {
   ps.chips.forEach(c => {
     const b = document.createElement('button');
     b.className = 'mode-btn';
-    b.textContent = c.label + ' ' + c.mu.toFixed(2);
+    b.textContent = c.label + ' ' + c.mu.toFixed(2).replace('.', ',');
     b.setAttribute('aria-pressed', Math.abs(cfg.mu - c.mu) < 0.005 ? 'true' : 'false');
     b.addEventListener('click', () => {
       cfg.mu = c.mu;
@@ -686,7 +694,6 @@ function applyPreset(name) {
   view = { x0: ps.x0, x1: ps.x1 };
   cfg.r0 = ps.re;
   cfg.mu = ps.mu;
-  for (const k of [...termsOn]) termsOn.delete(k);
   $('r0-sl').min = ps.x0;
   $('r0-sl').max = ps.x1;
   $('r0-sl').step = (ps.x1 - ps.x0) / 500;

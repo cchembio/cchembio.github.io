@@ -14,12 +14,14 @@
   --c-target: #16191d;          /* the function to approximate               */
   --c-series: #c2185b;          /* the Taylor polynomial T_n                 */
   --c-hover:  #a66a00;          /* development point a / hover highlight     */
+  --c-term:   #4e79a7;          /* individual terms (1st colour)             */
   --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
 }
 :root[data-theme="dark"] {
   --c-target: #f0f6fc;
   --c-series: #ff5c8a;
   --c-hover:  #f2c14e;
+  --c-term:   #5b9bd5;
 }
 
 #left { width: 400px; min-width: 340px; }
@@ -156,7 +158,7 @@ h1 .formula .def { font-size: 0.85em; font-weight: 500; opacity: 0.75; }
       <div class="legend">
         <span><i style="background:var(--c-target)"></i>Funktion</span>
         <span><i style="background:var(--c-series)"></i>Taylor-Polynom T&#8345;</span>
-        <span><i style="background:#4e79a7"></i>Einzelglieder</span>
+        <span><i style="background:var(--c-term)"></i>Einzelglieder</span>
         <span><i style="background:var(--c-series); opacity:.25"></i>Restglied R&#8345;</span>
       </div>
     </div>
@@ -191,6 +193,7 @@ function readPalette() {
     P[k] = cs.getPropertyValue('--c-' + k).trim();
   P.muted = cs.getPropertyValue('--muted').trim();
   P.card = cs.getPropertyValue('--card').trim();
+  TERM_COLORS[0] = cs.getPropertyValue('--c-term').trim() || TERM_COLORS[0];
 }
 function setTheme(dark) {
   if (dark) document.documentElement.dataset.theme = 'dark';
@@ -323,14 +326,26 @@ function niceTicks(lo, hi, count) {
   return out;
 }
 function fmtTick(v) {
-  if (Math.abs(v) >= 1000) return v.toExponential(0).replace('-', '\u2212');
+  if (Math.abs(v) >= 1000) {
+    const parts = v.toExponential(0).split('e');
+    const e = parseInt(parts[1], 10);
+    const supStr = String(Math.abs(e)).split('').map(d => SUP[d]).join('');
+    return parts[0].replace('-', '\u2212') + ' \u00d7 10' + supStr;
+  }
   const s = (Math.round(v * 1e6) / 1e6).toString();
-  return s.replace('-', '\u2212');
+  return s.replace('.', ',').replace('-', '\u2212');
 }
-function piTicks() {
+// π ticks for the current view: step k\u00b7\u03c0/2 chosen so that
+// roughly 4\u20138 ticks fall inside [x0, x1]
+function piTicks(x0, x1) {
+  const span = x1 - x0;
+  if (span <= 0) return [];
+  const halfPiUnits = span / (PI / 2);
+  let mStep = 1;
+  while (halfPiUnits / mStep > 8) mStep *= 2;
   const out = [];
-  for (let m = -4; m <= 4; m++) {
-    const v = m * PI / 2;
+  const m0 = Math.ceil(x0 / (PI / 2) / mStep - 1e-9) * mStep;
+  for (let m = m0; m * PI / 2 <= x1 + 1e-9; m += mStep) {
     let label;
     if (m === 0) label = '0';
     else if (m % 2 === 0) {
@@ -339,7 +354,7 @@ function piTicks() {
     } else {
       label = (m === 1 ? '' : m === -1 ? '\u2212' : String(m).replace('-', '\u2212')) + '\u03c0/2';
     }
-    out.push({ v, label });
+    out.push({ v: m * PI / 2, label });
   }
   return out;
 }
@@ -410,8 +425,8 @@ function drawMain() {
   el.appendChild(clip);
 
   // x ticks
-  const xt = ps.piTicks ? piTicks().map(t => ({ v: t.v, label: t.label }))
-                        : niceTicks(view.x0, view.x1, 8).map(v => ({ v, label: fmtTick(v) }));
+  let xt = ps.piTicks ? piTicks(view.x0, view.x1) : [];
+  if (!xt.length) xt = niceTicks(view.x0, view.x1, 8).map(v => ({ v, label: fmtTick(v) }));
   for (const t of xt) {
     const xx = X(t.v);
     if (xx < mg.L - 1 || xx > mg.R + 1) continue;
@@ -478,7 +493,7 @@ function termText(k, c) {
   let base;
   if (Math.abs(cfg.a) < 1e-9) base = k === 1 ? 'x' : 'x' + sup(k);
   else {
-    const s = cfg.a > 0 ? '(x \u2212 ' + cfg.a.toFixed(2) + ')' : '(x + ' + (-cfg.a).toFixed(2) + ')';
+    const s = cfg.a > 0 ? '(x \u2212 ' + cfg.a.toFixed(2).replace('.', ',') + ')' : '(x + ' + (-cfg.a).toFixed(2).replace('.', ',') + ')';
     base = k === 1 ? s : s + sup(k);
   }
   let coef;

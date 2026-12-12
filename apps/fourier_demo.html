@@ -85,7 +85,7 @@ h1 .formula .def { font-size: 0.85em; font-weight: 500; opacity: 0.75; }
   padding: 18px 12px;
   margin-top: 20px;
   background: #dc143c;  /* crimson red */
-  color: #ffd700;  /* gold/yellow */
+  color: #ffffff;  /* white: 4,99 : 1 on #dc143c (AA) */
   border: 3px solid #b91032;
   border-radius: 8px;
   font-size: 20px;
@@ -98,7 +98,7 @@ h1 .formula .def { font-size: 0.85em; font-weight: 500; opacity: 0.75; }
   text-shadow: 0 2px 4px rgba(0,0,0,0.5);
 }
 #satisfaction-btn:hover, #more-btn:hover {
-  background: #ff1a47;
+  background: #e81741;  /* 4,54 : 1 with white text (AA) */
   box-shadow: 0 4px 0 #b91032, 0 6px 12px rgba(255,26,71,0.4);
 }
 #satisfaction-btn:active, #satisfaction-btn[aria-pressed="true"],
@@ -290,7 +290,6 @@ let cleanupTimeouts = [];  // track cleanup timeouts to prevent leaks
 // ── Satisfaction Mode ───────────────────────────────────────────────
 let satisfactionMode = false;
 let satisfactionTimer = null;
-let savedN = null;  // Store N value to restore later
 
 // Satisfaction main lead melody (Benny Benassi - "Satisfaction")
 // Extracted from actual MIDI file - 13 notes, loop every 3429ms (exactly 2 bars)
@@ -426,7 +425,7 @@ function playSatisfactionLoop() {
     loopTimeout(() => {
       if (!satisfactionMode || !isPlaying) return;
       cfg.f = note.f;
-      $('freq-val').innerHTML = (cfg.f * TAU).toFixed(1) + ' <small>rad/s</small>';
+      $('freq-val').innerHTML = (cfg.f * TAU).toFixed(1).replace('.', ',') + ' <small>rad/s</small>';
       $('freq-sl').value = cfg.f * TAU;
       updateAudio();
       // Set gain to full
@@ -469,14 +468,13 @@ function playSatisfactionLoop() {
 function startSatisfaction() {
   satisfactionMode = true;
   
-  // Save current N and lock it for consistent pitch
-  savedN = cfg.N;
-  
-  // Set sawtooth preset with locked N
-  applyPreset('sawtooth');
+  // Lock N for consistent pitch — before the preset so plot, bars and audio agree
   cfg.N = SATISFACTION_N;
   $('terms-sl').value = SATISFACTION_N;
   $('terms-val').textContent = SATISFACTION_N;
+  
+  // Set sawtooth preset at locked N
+  applyPreset('sawtooth');
   
   // Start audio if not playing
   if (!isPlaying) {
@@ -522,19 +520,14 @@ function stopSatisfaction() {
     stopAudio();
   }
   
-  // Restore saved N value
-  if (savedN !== null) {
-    cfg.N = savedN;
-    $('terms-sl').value = savedN;
-    $('terms-val').textContent = savedN;
-    savedN = null;
-  }
-  
   // Update button state
   const btn = $('satisfaction-btn');
   if (btn) {
     btn.setAttribute('aria-pressed', 'false');
   }
+  
+  // Re-render so plot, bars and audio match the (now plain) state
+  renderAll();
 }
 
 function toggleSatisfaction() {
@@ -1119,12 +1112,13 @@ function drawCplot() {
     const av = an[hn - 1] || 0;
     const bv = bn[hn - 1] || 0;
     const tooltipX = L + (hn - 0.5) * step;
-    const text = `n = ${hn}  │  aₙ = ${av.toFixed(3)}  │  bₙ = ${bv.toFixed(3)}`;
+    const f3 = v => v.toFixed(3).replace('.', ',').replace('-0,', '0,');
+    const text = `n = ${hn}  │  aₙ = ${f3(av)}  │  bₙ = ${f3(bv)}`;
     const fontSize = 11;
     // Estimate text width (~7px per char for this font)
     const textWidth = Math.min(280, text.length * 7 + 20);
     const halfWidth = textWidth / 2;
-    const bgX = tooltipX - halfWidth;
+    const bgX = Math.max(L, Math.min(tooltipX - halfWidth, R - textWidth));
     // Position tooltip next to mouse, offset to the right
     const bgY = Math.max(mid - unit + 4, Math.min(hoverMouseY - 12, mid + unit - 20));
     // Tooltip shadow
@@ -1140,7 +1134,7 @@ function drawCplot() {
     }));
     // Tooltip text
     el.appendChild(mk('text', {
-      x: tooltipX, y: bgY + 15,
+      x: bgX + halfWidth, y: bgY + 15,
       'text-anchor': 'middle',
       fill: P.label || '#333', 'font-size': fontSize, 'font-weight': 500
     }, text));
@@ -1276,8 +1270,6 @@ $('terms-sl').addEventListener('input', e => {
   
   // During Satisfaction mode: update audio in real-time, don't stop
   if (satisfactionMode) {
-    // Update savedN so we restore this value when stopping
-    savedN = N;
     // Regenerate sawtooth coefficients with new N
     const c = presetCoeffs('sawtooth', N);
     cfg.a0 = c.a0;
@@ -1296,7 +1288,7 @@ $('terms-sl').addEventListener('input', e => {
 });
 $('freq-sl').addEventListener('input', e => {
   cfg.f = +e.target.value / TAU;  // slider shows omega (rad/s), internal is Hz
-  $('freq-val').innerHTML = (+e.target.value).toFixed(1) + ' <small>rad/s</small>';
+  $('freq-val').innerHTML = (+e.target.value).toFixed(1).replace('.', ',') + ' <small>rad/s</small>';
   if (satisfactionMode) stopSatisfaction();
   else if (isPlaying) updateAudio();  // pitch follows in real-time
   renderAll();
@@ -1338,7 +1330,7 @@ $('more-btn').addEventListener('click', toggleKicks);
 function init() {
   readPalette();
   applyPreset('sine');
-  $('freq-val').innerHTML = (cfg.f * TAU).toFixed(1) + ' <small>rad/s</small>';
+  $('freq-val').innerHTML = (cfg.f * TAU).toFixed(1).replace('.', ',') + ' <small>rad/s</small>';
   $('a0-val').textContent = fmtNum(cfg.a0);
   $('terms-val').textContent = cfg.N;
   // Wait for layout to settle
