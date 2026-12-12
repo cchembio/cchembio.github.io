@@ -4,42 +4,31 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Chemische Kinetik — Reaktionen aufbauen und simulieren</title>
+<script>
+  // Apply the saved theme before first paint (light is the default)
+  try { if (localStorage.getItem('math1-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/math1.css">
 <style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-body {
-  display: flex;
-  height: 100vh;
-  overflow: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  font-size: 13px;
-  background: #0d1117;
-  color: #c9d1d9;
+:root {
+  --c-sp1:  #1747c9;   /* Spezies 1 (blue family)   */
+  --c-sp2:  #d96800;   /* Spezies 2 (orange family) */
+  --c-sp3:  #1a7f37;   /* Spezies 3 (green family)  */
+  --c-sp4:  #cf222e;   /* Spezies 4 (red family)    */
+  --c-sp5:  #a66a00;   /* Spezies 5 (gold family)   */
+  --c-pos:  #1a7f37;   /* Erfolg / konserviert      */
+  --c-neg:  #cf222e;   /* Fehler / Validierung      */
+  --c-gold: #a66a00;   /* k-Einheiten, k-Labels     */
 }
-
-/* ── Left panel ───────────────────────────────────────────────── */
-#left {
-  width: 420px;
-  min-width: 360px;
-  height: 100vh;
-  overflow-y: auto;
-  background: #161b22;
-  border-right: 1px solid #21262d;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex-shrink: 0;
-}
-
-/* ── Right panel ──────────────────────────────────────────────── */
-#right {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  background: #0d1117;
-  overflow: hidden;
+:root[data-theme="dark"] {
+  --c-sp1:  #58a6ff;
+  --c-sp2:  #f0883e;
+  --c-sp3:  #3fb950;
+  --c-sp4:  #f85149;
+  --c-sp5:  #e3b341;
+  --c-pos:  #3fb950;
+  --c-neg:  #f85149;
+  --c-gold: #e3b341;
 }
 
 #plot-wrap {
@@ -54,59 +43,35 @@ body {
   display: block;
 }
 
-/* ── Typography ───────────────────────────────────────────────── */
-h1 {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: #79c0ff;
-  line-height: 1.35;
-  letter-spacing: 0.01em;
-}
-
-/* ── Card ─────────────────────────────────────────────────────── */
-.card {
-  background: #1c2128;
-  border: 1px solid #30363d;
-  border-radius: 8px;
-  padding: 10px 12px;
-}
-
-.card-label {
-  font-size: 10px;
-  font-weight: 700;
-  color: #388bfd;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  display: block;
-  margin-bottom: 8px;
-}
-
 /* ── Select ───────────────────────────────────────────────────── */
 select {
-  background: #21262d;
-  border: 1px solid #30363d;
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  color: #c9d1d9;
+  color: var(--text);
   padding: 5px 26px 5px 8px;
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
   outline: none;
   -webkit-appearance: none;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M6 8L0 0h12z' fill='%236e7681'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M6 8L0 0h12z' fill='%234a535d'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 8px center;
 }
-select:focus { border-color: #388bfd; }
+:root[data-theme="dark"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M6 8L0 0h12z' fill='%236e7681'/%3E%3C/svg%3E");
+}
+select:focus { border-color: var(--accent); }
 select.full { width: 100%; }
 
-/* ── Number inputs ────────────────────────────────────────────── */
+/* ── Number / text inputs ─────────────────────────────────────── */
 input[type=number] {
-  background: #21262d;
-  border: 1px solid #30363d;
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 5px;
-  color: #c9d1d9;
-  font-size: 12px;
+  color: var(--text);
+  font-size: 13px;
   padding: 4px 6px;
   outline: none;
   -moz-appearance: textfield;
@@ -114,21 +79,21 @@ input[type=number] {
 }
 input[type=number]::-webkit-inner-spin-button,
 input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
-input[type=number]:focus { border-color: #388bfd; }
+input[type=number]:focus { border-color: var(--accent); }
 
 input[type=text] {
-  background: #21262d;
-  border: 1px solid #30363d;
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 5px;
-  color: #c9d1d9;
-  font-size: 12px;
+  color: var(--text);
+  font-size: 13px;
   font-weight: 600;
   padding: 4px 6px;
   outline: none;
 }
-input[type=text]:focus { border-color: #388bfd; }
+input[type=text]:focus { border-color: var(--accent); }
 
-/* ── Toggle switch (exact inner_product_demo style) ───────────── */
+/* ── Toggle switch ────────────────────────────────────────────── */
 .toggle-row {
   display: flex;
   align-items: center;
@@ -145,7 +110,7 @@ input[type=text]:focus { border-color: #388bfd; }
 .knob {
   position: absolute;
   inset: 0;
-  background: #30363d;
+  background: var(--border);
   border-radius: 21px;
   cursor: pointer;
   transition: background 0.2s;
@@ -155,70 +120,44 @@ input[type=text]:focus { border-color: #388bfd; }
   position: absolute;
   width: 15px; height: 15px;
   left: 3px; top: 3px;
-  background: #6e7681;
+  background: var(--muted);
   border-radius: 50%;
   transition: transform 0.2s, background 0.2s;
 }
-.switch input:checked + .knob { background: #1a3a6b; }
-.switch input:checked + .knob::before { transform: translateX(17px); background: #388bfd; }
-.toggle-text { font-size: 12px; color: #8b949e; }
+.switch input:checked + .knob { background: color-mix(in srgb, var(--accent) 25%, var(--card)); }
+.switch input:checked + .knob::before { transform: translateX(17px); background: var(--accent); }
+.toggle-text { font-size: 14px; color: var(--muted); }
 
-/* ── Readout rows (exact inner_product_demo style) ────────────── */
-.r-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: 5px 0;
-  border-bottom: 1px solid #21262d;
-}
-.r-row:last-child { border-bottom: none; }
-.r-key { color: #6e7681; font-size: 11.5px; }
-.r-val {
-  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Courier New', monospace;
-  font-size: 12px;
-  color: #e6edf3;
-  font-weight: 600;
-  text-align: right;
-  max-width: 55%;
-}
-.r-val.gold  { color: #e3b341; }
-.r-val.green { color: #3fb950; }
-.r-val.red   { color: #f85149; }
-.r-val.blue  { color: #58a6ff; }
-.r-val.muted { color: #6e7681; }
+/* ── Readout value colors ─────────────────────────────────────── */
+.r-val { max-width: 55%; }
+.r-val.gold  { color: var(--c-gold); }
+.r-val.green { color: var(--c-pos); }
+.r-val.red   { color: var(--c-neg); }
+.r-val.blue  { color: var(--c-sp1); }
+.r-val.muted { color: var(--muted); }
 
 /* ── Buttons ──────────────────────────────────────────────────── */
-.btn {
-  background: #21262d;
-  border: 1px solid #30363d;
-  border-radius: 6px;
-  color: #8b949e;
-  font-size: 11.5px;
-  padding: 5px 10px;
-  cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
-}
-.btn:hover { border-color: #388bfd; color: #c9d1d9; }
-
 .btn-primary {
-  background: #1a3a6b;
-  border: 1px solid #388bfd;
+  background: var(--accent);
+  border: 1px solid var(--accent);
   border-radius: 6px;
-  color: #79c0ff;
-  font-size: 12.5px;
+  color: #ffffff;
+  font-size: 15px;
   font-weight: 700;
-  padding: 7px 14px;
+  padding: 9px 14px;
   cursor: pointer;
   width: 100%;
-  transition: background 0.15s;
+  transition: filter 0.15s;
 }
-.btn-primary:hover { background: #1f4a8a; }
+.btn-primary:hover { filter: brightness(1.15); }
+:root[data-theme="dark"] .btn-primary { background: #1a3a6b; border-color: #388bfd; color: #79c0ff; }
+:root[data-theme="dark"] .btn-primary:hover { background: #1f4a8a; filter: none; }
 
 .btn-icon {
   background: none;
-  border: 1px solid #30363d;
+  border: 1px solid var(--border);
   border-radius: 4px;
-  color: #484f58;
+  color: var(--muted);
   font-size: 13px;
   width: 22px; height: 22px;
   cursor: pointer;
@@ -228,9 +167,9 @@ input[type=text]:focus { border-color: #388bfd; }
   transition: border-color 0.15s, color 0.15s;
   flex-shrink: 0;
 }
-.btn-icon:hover { border-color: #f85149; color: #f85149; }
-.btn-icon.add { color: #388bfd; }
-.btn-icon.add:hover { border-color: #388bfd; color: #388bfd; }
+.btn-icon:hover { border-color: var(--c-neg); color: var(--c-neg); }
+.btn-icon.add { color: var(--accent); }
+.btn-icon.add:hover { border-color: var(--accent); color: var(--accent); }
 
 /* ── Species table ────────────────────────────────────────────── */
 .species-row {
@@ -238,7 +177,7 @@ input[type=text]:focus { border-color: #388bfd; }
   align-items: center;
   gap: 6px;
   padding: 4px 0;
-  border-bottom: 1px solid #21262d;
+  border-bottom: 1px solid var(--border-2);
 }
 .species-row:last-child { border-bottom: none; }
 
@@ -250,12 +189,12 @@ input[type=text]:focus { border-color: #388bfd; }
 
 .sp-name { width: 40px; }
 .sp-c0   { width: 68px; }
-.sp-unit { font-size: 10px; color: #6e7681; flex: 1; }
+.sp-unit { font-size: 11.5px; color: var(--muted); flex: 1; }
 
 /* ── Reaction card ────────────────────────────────────────────── */
 .rxn-card {
-  background: #0d1117;
-  border: 1px solid #30363d;
+  background: var(--bg);
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 8px 10px;
   margin-bottom: 6px;
@@ -270,9 +209,9 @@ input[type=text]:focus { border-color: #388bfd; }
 }
 
 .rxn-num {
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 700;
-  color: #388bfd;
+  color: var(--accent);
   letter-spacing: 0.06em;
   flex-shrink: 0;
 }
@@ -284,7 +223,7 @@ input[type=text]:focus { border-color: #388bfd; }
   margin-left: auto;
 }
 
-.rxn-rev-label { font-size: 10.5px; color: #6e7681; }
+.rxn-rev-label { font-size: 12.5px; color: var(--muted); }
 
 /* mini switch for reactions */
 .switch-sm {
@@ -296,7 +235,7 @@ input[type=text]:focus { border-color: #388bfd; }
 .knob-sm {
   position: absolute;
   inset: 0;
-  background: #30363d;
+  background: var(--border);
   border-radius: 16px;
   cursor: pointer;
   transition: background 0.2s;
@@ -306,12 +245,12 @@ input[type=text]:focus { border-color: #388bfd; }
   position: absolute;
   width: 10px; height: 10px;
   left: 3px; top: 3px;
-  background: #6e7681;
+  background: var(--muted);
   border-radius: 50%;
   transition: transform 0.2s, background 0.2s;
 }
-.switch-sm input:checked + .knob-sm { background: #1a3a6b; }
-.switch-sm input:checked + .knob-sm::before { transform: translateX(12px); background: #388bfd; }
+.switch-sm input:checked + .knob-sm { background: color-mix(in srgb, var(--accent) 25%, var(--card)); }
+.switch-sm input:checked + .knob-sm::before { transform: translateX(12px); background: var(--accent); }
 
 .rxn-sides {
   display: flex;
@@ -324,9 +263,9 @@ input[type=text]:focus { border-color: #388bfd; }
 .rxn-side { flex: 1; min-width: 0; }
 
 .rxn-side-label {
-  font-size: 9px;
+  font-size: 10.5px;
   font-weight: 700;
-  color: #484f58;
+  color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   margin-bottom: 3px;
@@ -338,7 +277,7 @@ input[type=text]:focus { border-color: #388bfd; }
   padding-top: 22px;
   flex-shrink: 0;
   font-size: 16px;
-  color: #6e7681;
+  color: var(--muted);
 }
 
 .term-row {
@@ -348,15 +287,15 @@ input[type=text]:focus { border-color: #388bfd; }
   margin-bottom: 3px;
 }
 .term-coeff { width: 36px; }
-.term-mult   { font-size: 10px; color: #484f58; }
-.term-spec   { flex: 1; }
+.term-mult  { font-size: 11.5px; color: var(--muted); }
+.term-spec  { flex: 1; }
 .term-spec select { width: 100%; }
 
 .rxn-rates {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  border-top: 1px solid #21262d;
+  border-top: 1px solid var(--border-2);
   padding-top: 6px;
   margin-top: 2px;
 }
@@ -365,41 +304,41 @@ input[type=text]:focus { border-color: #388bfd; }
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 13px;
 }
-.rate-label { color: #6e7681; min-width: 30px; font-style: italic; }
+.rate-label { color: var(--muted); min-width: 30px; font-style: italic; }
 .rate-k     { width: 72px; }
-.rate-unit  { color: #e3b341; font-size: 10px; font-family: 'SF Mono','Courier New',monospace; }
+.rate-unit  { color: var(--c-gold); font-size: 11px; font-family: 'SF Mono','Courier New',monospace; }
 
 /* ── ODE display ──────────────────────────────────────────────── */
 .ode-line {
-  font-size: 11px;
-  color: #8b949e;
+  font-size: 12.5px;
+  color: var(--muted);
   line-height: 1.7;
   font-family: 'SF Mono','Fira Code','Cascadia Code','Courier New',monospace;
   white-space: nowrap;
   overflow-x: auto;
 }
-.ode-line .sp  { color: #58a6ff; }
-.ode-line .k   { color: #e3b341; }
-.ode-line .neg { color: #f85149; }
-.ode-line .pos { color: #3fb950; }
+.ode-line .sp  { color: var(--c-sp1); }
+.ode-line .k   { color: var(--c-gold); }
+.ode-line .neg { color: var(--c-neg); }
+.ode-line .pos { color: var(--c-pos); }
 
 /* ── Validation error ─────────────────────────────────────────── */
 #err-box {
-  background: rgba(248,81,73,0.08);
-  border: 1px solid rgba(248,81,73,0.3);
+  background: color-mix(in srgb, var(--c-neg) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-neg) 30%, transparent);
   border-radius: 6px;
   padding: 8px 10px;
-  font-size: 11px;
-  color: #f85149;
+  font-size: 12.5px;
+  color: var(--c-neg);
   line-height: 1.55;
   display: none;
 }
 
 /* ── Integration status ───────────────────────────────────────── */
 #status-box {
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1.55;
   border-radius: 6px;
   padding: 8px 10px;
@@ -407,26 +346,13 @@ input[type=text]:focus { border-color: #388bfd; }
 }
 #status-box.warn {
   display: block;
-  background: rgba(227,179,65,0.08);
-  border: 1px solid rgba(227,179,65,0.3);
-  color: #e3b341;
+  background: color-mix(in srgb, var(--c-gold) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-gold) 30%, transparent);
+  color: var(--c-gold);
 }
 #status-box.ok {
   display: none;
 }
-
-/* ── Callout ──────────────────────────────────────────────────── */
-.callout {
-  background: rgba(56,139,253,0.07);
-  border: 1px solid rgba(56,139,253,0.2);
-  border-left: 3px solid #388bfd;
-  border-radius: 6px;
-  padding: 9px 11px;
-  font-size: 11px;
-  color: #8b949e;
-  line-height: 1.65;
-}
-.callout em { color: #79c0ff; font-style: normal; }
 
 /* ── Units row ────────────────────────────────────────────────── */
 .units-grid {
@@ -436,8 +362,8 @@ input[type=text]:focus { border-color: #388bfd; }
 }
 .unit-field label {
   display: block;
-  font-size: 10px;
-  color: #6e7681;
+  font-size: 12px;
+  color: var(--muted);
   margin-bottom: 3px;
 }
 .unit-field select { width: 100%; }
@@ -449,36 +375,23 @@ input[type=text]:focus { border-color: #388bfd; }
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #30363d;
-  font-size: 13px;
+  color: var(--muted);
+  opacity: 0.7;
+  font-size: 14px;
   pointer-events: none;
 }
 
-/* ── Accessibility & UX improvements ─────────────────────────────── */
-*:focus-visible { outline: 2px solid #388bfd; outline-offset: 2px; }
-input[type=range]:focus-visible { outline-offset: 4px; }
-.mode-btn { min-height: 36px; }
-.play-btn { min-height: 40px; padding-top: 9px; padding-bottom: 9px; }
-.card-label { font-size: 11px; }
-#back-link {
-  display: inline-flex; align-items: center; gap: 4px;
-  color: #6e7681; font-size: 11px; font-weight: 500;
-  text-decoration: none; padding: 2px 0 6px; flex-shrink: 0;
-  transition: color 0.15s; letter-spacing: 0.01em;
-}
-#back-link:hover { color: #c9d1d9; }
-#back-link:focus-visible { border-radius: 3px; }
-@media (prefers-reduced-motion: reduce) {
-  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
-}
+#tend-unit { color: var(--muted); }
 </style>
 </head>
 <body>
-
 <!-- ═══════════════════════════════════════════════════ LEFT PANEL -->
 <div id="left">
 
-  <a href="../teaching.html" id="back-link">&#8592; Teaching</a>
+  <div class="topbar">
+    <a href="../teaching.html" id="back-link">&#8592; Teaching</a>
+    <button class="theme-btn" id="theme-btn" aria-label="Dunkles Design">&#9790; Dunkel</button>
+  </div>
 
   <h1>Chemische Kinetik — Reaktionen aufbauen und simulieren</h1>
 
@@ -509,14 +422,14 @@ input[type=range]:focus-visible { outline-offset: 4px; }
   <div class="card">
     <span class="card-label">Spezies</span>
     <div id="species-wrap"></div>
-    <button class="btn" id="btn-add-sp" style="margin-top:6px;width:100%">+ Spezies</button>
+    <button class="btn" id="btn-add-sp" style="margin-top:6px">+ Spezies</button>
   </div>
 
   <!-- Reactions -->
   <div class="card">
     <span class="card-label">Reaktionen</span>
     <div id="rxn-wrap"></div>
-    <button class="btn" id="btn-add-rxn" style="margin-top:6px;width:100%">+ Reaktion</button>
+    <button class="btn" id="btn-add-rxn" style="margin-top:6px">+ Reaktion</button>
   </div>
 
   <!-- Differential equations display -->
@@ -545,7 +458,7 @@ input[type=range]:focus-visible { outline-offset: 4px; }
       <span class="toggle-text">t<sub>end</sub> automatisch</span>
       <input type="number" id="tend-val" value="10" min="1e-6" step="any"
              style="width:68px;display:none">
-      <span id="tend-unit" style="font-size:11px;color:#6e7681;display:none">s</span>
+      <span id="tend-unit" style="font-size:11px;display:none">s</span>
     </div>
 
     <div class="toggle-row" style="margin-bottom:8px">
@@ -589,7 +502,6 @@ input[type=range]:focus-visible { outline-offset: 4px; }
     <div id="plot-empty">Reaktionsmechanismus eingeben und auf „Simulieren" klicken</div>
   </div>
 </div>
-
 <script>
 'use strict';
 
@@ -599,8 +511,34 @@ const SUB = {'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'�
 function sup(n) { return String(n).split('').map(c=>SUP[c]||c).join(''); }
 function sub(n) { return String(n).split('').map(c=>SUB[c]||c).join(''); }
 
+// ─── Theme palette (read from the --c-* tokens in math1.css) ──────
+const P = {};
+let SPECIES_COLORS = [];   // befüllt in readPalette() aus --c-sp1…sp5
+function readPalette() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ['sp1','sp2','sp3','sp4','sp5','pos','neg','gold','grid','axis','label'])
+    P[k] = cs.getPropertyValue('--c-' + k).trim();
+  P.muted  = cs.getPropertyValue('--muted').trim();
+  P.card   = cs.getPropertyValue('--card').trim();
+  P.bg     = cs.getPropertyValue('--bg').trim();
+  P.border = cs.getPropertyValue('--border').trim();
+  SPECIES_COLORS = [P.sp1, P.sp2, P.sp3, P.sp4, P.sp5];
+}
+function setTheme(dark) {
+  if (dark) document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem('math1-theme', dark ? 'dark' : 'light'); } catch (e) {}
+  const btn = document.getElementById('theme-btn');
+  btn.textContent = dark ? '\u2600 Hell' : '\u263e Dunkel';
+  btn.setAttribute('aria-label', dark ? 'Helles Design' : 'Dunkles Design');
+  readPalette();
+  renderAll();
+  if (simResult) drawPlot();
+}
+document.getElementById('theme-btn').addEventListener('click', () =>
+  setTheme(document.documentElement.dataset.theme !== 'dark'));
+
 // ─── State ────────────────────────────────────────────────────────
-const SPECIES_COLORS = ['#58a6ff','#f0883e','#3fb950','#f85149','#e3b341'];
 const MAX_SP = 5, MAX_RXN = 6;
 
 let species = [
@@ -819,7 +757,7 @@ function integrate(y0, tEnd) {
     }
 
     const res = dpStep(f, t, y, h, k1);
-    const norm = errNorm(res.err, y, res.yNew, atol, rtol);
+    const norm = errNorm(res.err, res.yNew, atol, rtol);
     const fac = Math.min(5, Math.max(0.1, 0.9 * (norm > 0 ? Math.pow(norm, -0.2) : 5)));
 
     if (norm <= 1.0) {
@@ -893,7 +831,7 @@ function fmtTerm(coeff, kLabel, termList, sign) {
 
 function renderODE() {
   const wrap = document.getElementById('ode-wrap');
-  if (reactions.length === 0 || species.length === 0) { wrap.innerHTML='<span style="color:#484f58;font-size:11px">–</span>'; return; }
+  if (reactions.length === 0 || species.length === 0) { wrap.innerHTML=`<span style="color:${P.muted};font-size:11px">–</span>`; return; }
   let html = '';
   for (let i = 0; i < species.length; i++) {
     const nm = species[i].name || '?';
@@ -914,7 +852,7 @@ function renderODE() {
         terms.push(fmtTerm(absNet, kLab2, rxn.products, revSign));
       }
     }
-    const rhs = terms.length ? terms.join(' ') : '<span style="color:#484f58">0</span>';
+    const rhs = terms.length ? terms.join(' ') : `<span style="color:${P.muted}">0</span>`;
     html += `<div class="ode-line">d<span class="sp">[${nm}]</span>/dt = ${rhs}</div>`;
   }
   wrap.innerHTML = html;
@@ -1090,7 +1028,7 @@ function renderReadout() {
     </div>`;
   }
 
-  wrap.innerHTML = rows || '<span style="color:#484f58;font-size:11px">Nach Simulation verfügbar</span>';
+  wrap.innerHTML = rows || `<span style="color:${P.muted};font-size:11px">Nach Simulation verfügbar</span>`;
 }
 
 // ─── Plot ──────────────────────────────────────────────────────────
@@ -1138,15 +1076,15 @@ function drawPlot() {
 
   // Build SVG
   let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
-  s += `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="#0d1117"/>`;
+  s += `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="${P.bg}"/>`;
 
   // Y grid + labels
   for (const yv of yAx.ticks) {
     const yp = toY(yv);
     if (yp < mt-1 || yp > mt+ph+1) continue;
-    s += `<line x1="${ml}" y1="${yp}" x2="${ml+pw}" y2="${yp}" stroke="#1c2128" stroke-width="1"/>`;
+    s += `<line x1="${ml}" y1="${yp}" x2="${ml+pw}" y2="${yp}" stroke="${P.grid}" stroke-width="1"/>`;
     const lab = Math.abs(yv)>=1e4||( Math.abs(yv)<1e-3&&yv!==0) ? yv.toExponential(1) : String(+yv.toFixed(4));
-    s += `<text x="${ml-5}" y="${yp+4}" text-anchor="end" fill="#6e7681" font-size="10">${lab}</text>`;
+    s += `<text x="${ml-5}" y="${yp+4}" text-anchor="end" fill="${P.muted}" font-size="10">${lab}</text>`;
   }
 
   // X grid + labels
@@ -1166,16 +1104,16 @@ function drawPlot() {
   for (const xt of xTicks) {
     const xp = toX(xt);
     if (xp < ml-1 || xp > ml+pw+1) continue;
-    s += `<line x1="${xp}" y1="${mt}" x2="${xp}" y2="${mt+ph}" stroke="#1c2128" stroke-width="1"/>`;
+    s += `<line x1="${xp}" y1="${mt}" x2="${xp}" y2="${mt+ph}" stroke="${P.grid}" stroke-width="1"/>`;
     const isDecade = logTime && Math.abs(Math.log10(xt)%1)<0.01;
     if (!logTime || isDecade) {
       const lab = xt>=1e4||xt<0.01 ? xt.toExponential(0) : String(+xt.toPrecision(3));
-      s += `<text x="${xp}" y="${mt+ph+13}" text-anchor="middle" fill="#6e7681" font-size="10">${lab}</text>`;
+      s += `<text x="${xp}" y="${mt+ph+13}" text-anchor="middle" fill="${P.muted}" font-size="10">${lab}</text>`;
     }
   }
 
   // Axes
-  s += `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="none" stroke="#30363d" stroke-width="1.5"/>`;
+  s += `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="none" stroke="${P.border}" stroke-width="1.5"/>`;
 
   // Species lines (downsample to max 2000 pts)
   const stride = Math.max(1, Math.floor(ts.length/2000));
@@ -1197,8 +1135,8 @@ function drawPlot() {
 
   // Axis labels
   const cx2=ml+pw/2, cy2=mt+ph/2;
-  s += `<text x="${cx2}" y="${H-6}" text-anchor="middle" fill="#8b949e" font-size="11">Zeit / ${unitTime}</text>`;
-  s += `<text transform="rotate(-90,12,${cy2})" x="12" y="${cy2}" text-anchor="middle" fill="#8b949e" font-size="11">Konzentration / ${unitConc}</text>`;
+  s += `<text x="${cx2}" y="${H-6}" text-anchor="middle" fill="${P.muted}" font-size="11">Zeit / ${unitTime}</text>`;
+  s += `<text transform="rotate(-90,12,${cy2})" x="12" y="${cy2}" text-anchor="middle" fill="${P.muted}" font-size="11">Konzentration / ${unitConc}</text>`;
 
   // Legend
   let ly = mt+12;
@@ -1217,7 +1155,6 @@ function drawPlot() {
   if (old) old.remove();
   wrap.insertAdjacentHTML('beforeend', s);
 }
-
 // ─── Simulate ─────────────────────────────────────────────────────
 function simulate() {
   const errs = validate();
@@ -1421,6 +1358,13 @@ document.getElementById('u-time').addEventListener('change', e => {
 window.addEventListener('resize', () => { if (simResult) drawPlot(); });
 
 // ─── Init ──────────────────────────────────────────────────────────
+readPalette();
+// Sync theme button label with the (pre-paint-applied) saved theme
+if (document.documentElement.dataset.theme === 'dark') {
+  const btn = document.getElementById('theme-btn');
+  btn.textContent = '\u2600 Hell';
+  btn.setAttribute('aria-label', 'Helles Design');
+}
 renderAll();
 </script>
 </body>

@@ -4,44 +4,28 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Eigenvektoren &amp; Eigenwerte — geometrisch</title>
+<script>
+  // Apply the saved theme before first paint (light is the default)
+  try { if (localStorage.getItem('math1-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/math1.css">
 <style>
-/* ── Reset & base ─────────────────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-body {
-  display: flex;
-  height: 100vh;
-  overflow: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  font-size: 13px;
-  background: #0d1117;
-  color: #c9d1d9;
+:root {
+  --c-v:    #1747c9;   /* v (blue family)                */
+  --c-av:   #d96800;   /* Av (orange family)             */
+  --c-pos:  #1a7f37;   /* λ > 0: erhaltend               */
+  --c-neg:  #cf222e;   /* λ < 0: umgekehrt               */
+  --c-gold: #a66a00;   /* doppelter / skalaren Eigenwert */
+}
+:root[data-theme="dark"] {
+  --c-v:    #58a6ff;
+  --c-av:   #f0883e;
+  --c-pos:  #3fb950;
+  --c-neg:  #f85149;
+  --c-gold: #e3b341;
 }
 
-/* ── Left panel ───────────────────────────────────────────────── */
-#left {
-  width: 390px;
-  min-width: 330px;
-  height: 100vh;
-  overflow-y: auto;
-  background: #161b22;
-  border-right: 1px solid #21262d;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex-shrink: 0;
-}
-
-/* ── Right panel ──────────────────────────────────────────────── */
-#right {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  background: #0d1117;
-  overflow: hidden;
-}
+#left { width: 390px; min-width: 330px; }
 
 #svg-wrap {
   flex: 1;
@@ -56,32 +40,11 @@ body {
   user-select: none;
 }
 
-/* ── Typography ───────────────────────────────────────────────── */
-h1 {
-  font-size: 14px;
-  font-weight: 700;
-  color: #79c0ff;
-  line-height: 1.35;
-  letter-spacing: 0.01em;
-}
-
-/* ── Card ─────────────────────────────────────────────────────── */
-.card {
-  background: #1c2128;
-  border: 1px solid #30363d;
-  border-radius: 8px;
-  padding: 10px 12px;
-}
-
-.card-label {
-  font-size: 10px;
-  font-weight: 700;
-  color: #388bfd;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  display: block;
-  margin-bottom: 8px;
-}
+/* SVG arrowheads follow the palette */
+#mk-v path { fill: var(--c-v); }
+#mk-Av path { fill: var(--c-av); }
+#mk-hi-pos path { fill: var(--c-pos); }
+#mk-hi-neg path { fill: var(--c-neg); }
 
 /* ── Matrix inputs ────────────────────────────────────────────── */
 .matrix-wrap {
@@ -94,7 +57,7 @@ h1 {
 
 .matrix-bracket {
   font-size: 46px;
-  color: #484f58;
+  color: var(--muted);
   font-weight: 100;
   line-height: 1;
   margin-top: -2px;
@@ -108,11 +71,11 @@ h1 {
 
 .matrix-grid input[type=number] {
   width: 58px;
-  background: #21262d;
-  border: 1px solid #30363d;
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 5px;
-  color: #c9d1d9;
-  font-size: 13px;
+  color: var(--text);
+  font-size: 15px;
   font-weight: 600;
   text-align: center;
   padding: 5px 4px;
@@ -123,10 +86,10 @@ h1 {
 }
 .matrix-grid input[type=number]::-webkit-inner-spin-button,
 .matrix-grid input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
-.matrix-grid input[type=number]:focus { border-color: #388bfd; }
+.matrix-grid input[type=number]:focus { border-color: var(--accent); }
 
-.inp-a, .inp-c { color: #58a6ff; border-color: rgba(88,166,255,0.25) !important; }
-.inp-b, .inp-d { color: #f0883e; border-color: rgba(240,136,62,0.25) !important; }
+.inp-a, .inp-c { color: var(--c-v);  border-color: color-mix(in srgb, var(--c-v) 25%, transparent) !important; }
+.inp-b, .inp-d { color: var(--c-av); border-color: color-mix(in srgb, var(--c-av) 25%, transparent) !important; }
 
 /* ── Preset buttons ───────────────────────────────────────────── */
 .preset-grid {
@@ -136,21 +99,21 @@ h1 {
 }
 
 .preset-btn {
-  background: #21262d;
-  border: 1px solid #30363d;
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 5px;
-  color: #6e7681;
-  font-size: 10.5px;
+  color: var(--muted);
+  font-size: 12.5px;
   padding: 6px 7px;
   cursor: pointer;
   text-align: left;
   line-height: 1.4;
   transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
-.preset-btn:hover { border-color: #388bfd; background: #1c2128; color: #8b949e; }
-.preset-btn .pname { display: block; font-size: 12px; font-weight: 600; color: #c9d1d9; margin-bottom: 1px; }
+.preset-btn:hover { border-color: var(--accent); color: var(--text); }
+.preset-btn .pname { display: block; font-size: 13.5px; font-weight: 600; color: var(--text); margin-bottom: 1px; }
 
-/* ── Toggle switch (exact inner_product_demo.html style) ─────── */
+/* ── Toggle switch ────────────────────────────────────────────── */
 .toggle-row {
   display: flex;
   align-items: center;
@@ -168,7 +131,7 @@ h1 {
 .knob {
   position: absolute;
   inset: 0;
-  background: #30363d;
+  background: var(--border);
   border-radius: 21px;
   cursor: pointer;
   transition: background 0.2s;
@@ -178,47 +141,30 @@ h1 {
   position: absolute;
   width: 15px; height: 15px;
   left: 3px; top: 3px;
-  background: #6e7681;
+  background: var(--muted);
   border-radius: 50%;
   transition: transform 0.2s, background 0.2s;
 }
-.switch input:checked + .knob { background: #1a3a6b; }
+.switch input:checked + .knob { background: color-mix(in srgb, var(--accent) 25%, var(--card)); }
 .switch input:checked + .knob::before {
   transform: translateX(17px);
-  background: #388bfd;
+  background: var(--accent);
 }
 
-.toggle-text { font-size: 12.5px; color: #8b949e; }
+.toggle-text { font-size: 14px; color: var(--muted); }
 
-/* ── Readout (exact inner_product_demo.html style) ────────────── */
-.r-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: 5px 0;
-  border-bottom: 1px solid #21262d;
-}
-.r-row:last-child { border-bottom: none; }
-
-.r-key { color: #6e7681; font-size: 11.5px; }
-.r-val {
-  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Courier New', monospace;
-  font-size: 12px;
-  color: #e6edf3;
-  font-weight: 600;
-  text-align: right;
-  max-width: 58%;
-}
-.r-val.gold   { color: #e3b341; }
-.r-val.green  { color: #3fb950; }
-.r-val.red    { color: #f85149; }
-.r-val.blue   { color: #58a6ff; }
-.r-val.muted  { color: #6e7681; }
+/* ── Readout value colors ─────────────────────────────────────── */
+.r-val { max-width: 58%; }
+.r-val.gold  { color: var(--c-gold); }
+.r-val.green { color: var(--c-pos); }
+.r-val.red   { color: var(--c-neg); }
+.r-val.blue  { color: var(--c-v); }
+.r-val.muted { color: var(--muted); }
 
 /* ── Case badge ───────────────────────────────────────────────── */
 .case-badge {
   display: inline-block;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -226,51 +172,22 @@ h1 {
   border-radius: 4px;
   margin-bottom: 7px;
 }
-.badge-real    { background: rgba(63,185,80,0.1);  color: #3fb950; border: 1px solid rgba(63,185,80,0.28); }
-.badge-complex { background: rgba(248,81,73,0.1);  color: #f85149; border: 1px solid rgba(248,81,73,0.28); }
-.badge-double  { background: rgba(227,179,65,0.1); color: #e3b341; border: 1px solid rgba(227,179,65,0.28); }
-.badge-scalar  { background: rgba(88,166,255,0.1); color: #58a6ff; border: 1px solid rgba(88,166,255,0.28); }
-
-/* ── Callout ──────────────────────────────────────────────────── */
-.callout {
-  background: rgba(56,139,253,0.07);
-  border: 1px solid rgba(56,139,253,0.2);
-  border-left: 3px solid #388bfd;
-  border-radius: 6px;
-  padding: 9px 11px;
-  font-size: 11.5px;
-  color: #8b949e;
-  line-height: 1.65;
-}
-.callout em { color: #79c0ff; font-style: normal; }
-
-/* ── Accessibility & UX improvements ─────────────────────────────── */
-*:focus-visible { outline: 2px solid #388bfd; outline-offset: 2px; }
-input[type=range]:focus-visible { outline-offset: 4px; }
-.mode-btn { min-height: 36px; }
-.play-btn { min-height: 40px; padding-top: 9px; padding-bottom: 9px; }
-.card-label { font-size: 11px; }
-#back-link {
-  display: inline-flex; align-items: center; gap: 4px;
-  color: #6e7681; font-size: 11px; font-weight: 500;
-  text-decoration: none; padding: 2px 0 6px; flex-shrink: 0;
-  transition: color 0.15s; letter-spacing: 0.01em;
-}
-#back-link:hover { color: #c9d1d9; }
-#back-link:focus-visible { border-radius: 3px; }
-@media (prefers-reduced-motion: reduce) {
-  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
-}
+.badge-real    { background: color-mix(in srgb, var(--c-pos) 10%, transparent);  color: var(--c-pos);  border: 1px solid color-mix(in srgb, var(--c-pos) 28%, transparent); }
+.badge-complex { background: color-mix(in srgb, var(--c-neg) 10%, transparent);  color: var(--c-neg);  border: 1px solid color-mix(in srgb, var(--c-neg) 28%, transparent); }
+.badge-double  { background: color-mix(in srgb, var(--c-gold) 10%, transparent); color: var(--c-gold); border: 1px solid color-mix(in srgb, var(--c-gold) 28%, transparent); }
+.badge-scalar  { background: color-mix(in srgb, var(--c-v) 10%, transparent);    color: var(--c-v);    border: 1px solid color-mix(in srgb, var(--c-v) 28%, transparent); }
 </style>
 </head>
 <body>
-
 <!-- ═══════════════════════════════════════════════════════════════
      LEFT PANEL
 ═══════════════════════════════════════════════════════════════ -->
 <div id="left">
 
-  <a href="../teaching.html" id="back-link">&#8592; Teaching</a>
+  <div class="topbar">
+    <a href="../teaching.html" id="back-link">&#8592; Teaching</a>
+    <button class="theme-btn" id="theme-btn" aria-label="Dunkles Design">&#9790; Dunkel</button>
+  </div>
 
   <h1>Eigenvektoren &amp; Eigenwerte — geometrisch</h1>
 
@@ -393,19 +310,19 @@ input[type=range]:focus-visible { outline-offset: 4px; }
       <defs>
         <!-- v arrow — normal -->
         <marker id="mk-v" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
-          <path d="M0,0 L0,6 L8,3 z" fill="#58a6ff"/>
+          <path d="M0,0 L0,6 L8,3 z"/>
         </marker>
         <!-- Av arrow — normal -->
         <marker id="mk-Av" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
-          <path d="M0,0 L0,6 L8,3 z" fill="#f0883e"/>
+          <path d="M0,0 L0,6 L8,3 z"/>
         </marker>
         <!-- highlight λ>0 -->
         <marker id="mk-hi-pos" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
-          <path d="M0,0 L0,6 L8,3 z" fill="#3fb950"/>
+          <path d="M0,0 L0,6 L8,3 z"/>
         </marker>
         <!-- highlight λ<0 -->
         <marker id="mk-hi-neg" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
-          <path d="M0,0 L0,6 L8,3 z" fill="#f85149"/>
+          <path d="M0,0 L0,6 L8,3 z"/>
         </marker>
       </defs>
 
@@ -420,7 +337,6 @@ input[type=range]:focus-visible { outline-offset: 4px; }
     </svg>
   </div>
 </div>
-
 <script>
 // ─── globals ─────────────────────────────────────────────────────
 const $ = id => document.getElementById(id);
@@ -432,6 +348,33 @@ let eigen = {};
 let aligned = false, alignSign = 1;
 let animating = false, animId = null, sweepStart = null;
 const SWEEP_DUR = 7000;            // ms for one full revolution
+
+// ─── Theme palette (read from the --c-* tokens in math1.css) ──────
+let P = {};
+function rgba(hex, a) {
+  const h = hex.replace('#', '');
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+function readPalette() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ['v', 'av', 'pos', 'neg', 'gold', 'grid', 'circle', 'axis', 'label'])
+    P[k] = cs.getPropertyValue('--c-' + k).trim();
+  P.muted = cs.getPropertyValue('--muted').trim();
+  P.card  = cs.getPropertyValue('--card').trim();
+  P.bg    = cs.getPropertyValue('--bg').trim();
+}
+function setTheme(dark) {
+  if (dark) document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem('math1-theme', dark ? 'dark' : 'light'); } catch (e) {}
+  $('theme-btn').textContent = dark ? '\u2600 Hell' : '\u263e Dunkel';
+  $('theme-btn').setAttribute('aria-label', dark ? 'Helles Design' : 'Dunkles Design');
+  readPalette();
+  render();
+}
+$('theme-btn').addEventListener('click', () =>
+  setTheme(document.documentElement.dataset.theme !== 'dark'));
 
 // ─── SVG helpers ─────────────────────────────────────────────────
 function ns(tag, attrs, txt) {
@@ -508,9 +451,9 @@ function drawGrid() {
   const g = $('g-grid');
   for (let i = -GR; i <= GR; i++) {
     const [x1,y1]=toS(i,-GR), [x2,y2]=toS(i,GR);
-    g.appendChild(ns('line',{x1,y1,x2,y2,stroke:'#1c2128','stroke-width':1}));
+    g.appendChild(ns('line',{x1,y1,x2,y2,stroke:P.grid,'stroke-width':1}));
     const [x3,y3]=toS(-GR,i), [x4,y4]=toS(GR,i);
-    g.appendChild(ns('line',{x1:x3,y1:y3,x2:x4,y2:y4,stroke:'#1c2128','stroke-width':1}));
+    g.appendChild(ns('line',{x1:x3,y1:y3,x2:x4,y2:y4,stroke:P.grid,'stroke-width':1}));
   }
 }
 
@@ -520,7 +463,7 @@ function drawCircle() {
   const [ox,oy] = toS(0,0);
   $('g-circle').appendChild(ns('circle',{
     cx:ox, cy:oy, r:scale,
-    fill:'none', stroke:'#2a3240', 'stroke-width':1, 'stroke-dasharray':'4,3'
+    fill:'none', stroke:P.circle, 'stroke-width':1, 'stroke-dasharray':'4,3'
   }));
 }
 
@@ -528,21 +471,21 @@ function drawCircle() {
 function drawAxes() {
   clr('g-axes');
   const g = $('g-axes');
-  g.appendChild(ns('line',{x1:0,y1:cy,x2:W,y2:cy,stroke:'#30363d','stroke-width':1}));
-  g.appendChild(ns('line',{x1:cx,y1:0,x2:cx,y2:H,stroke:'#30363d','stroke-width':1}));
+  g.appendChild(ns('line',{x1:0,y1:cy,x2:W,y2:cy,stroke:P.axis,'stroke-width':1}));
+  g.appendChild(ns('line',{x1:cx,y1:0,x2:cx,y2:H,stroke:P.axis,'stroke-width':1}));
   for (let i=-GR; i<=GR; i++) {
     if (i===0) continue;
     const [sx] = toS(i,0), [,sy] = toS(0,i);
-    g.appendChild(ns('line',{x1:sx,y1:cy-3,x2:sx,y2:cy+3,stroke:'#30363d','stroke-width':1}));
-    g.appendChild(ns('line',{x1:cx-3,y1:sy,x2:cx+3,y2:sy,stroke:'#30363d','stroke-width':1}));
+    g.appendChild(ns('line',{x1:sx,y1:cy-3,x2:sx,y2:cy+3,stroke:P.axis,'stroke-width':1}));
+    g.appendChild(ns('line',{x1:cx-3,y1:sy,x2:cx+3,y2:sy,stroke:P.axis,'stroke-width':1}));
     if (Math.abs(i) <= 3) {
-      g.appendChild(ns('text',{x:sx,y:cy+13,'text-anchor':'middle',fill:'#484f58','font-size':9},i));
-      g.appendChild(ns('text',{x:cx-7,y:sy+4,'text-anchor':'end',fill:'#484f58','font-size':9},i));
+      g.appendChild(ns('text',{x:sx,y:cy+13,'text-anchor':'middle',fill:P.label,'font-size':9},i));
+      g.appendChild(ns('text',{x:cx-7,y:sy+4,'text-anchor':'end',fill:P.label,'font-size':9},i));
     }
   }
   // Axis labels
-  g.appendChild(ns('text',{x:W-8,y:cy+12,'text-anchor':'end',fill:'#484f58','font-size':10,'font-style':'italic'},'x'));
-  g.appendChild(ns('text',{x:cx+7,y:10,'text-anchor':'start',fill:'#484f58','font-size':10,'font-style':'italic'},'y'));
+  g.appendChild(ns('text',{x:W-8,y:cy+12,'text-anchor':'end',fill:P.label,'font-size':10,'font-style':'italic'},'x'));
+  g.appendChild(ns('text',{x:cx+7,y:10,'text-anchor':'start',fill:P.label,'font-size':10,'font-style':'italic'},'y'));
 }
 
 // ─── Draw: eigenlines ────────────────────────────────────────────
@@ -556,14 +499,14 @@ function drawEigenlines() {
     const [ox,oy] = toS(0,0);
     g.appendChild(ns('circle',{
       cx:ox, cy:oy, r:scale,
-      fill:'none', stroke:'rgba(63,185,80,0.25)', 'stroke-width':3, 'stroke-dasharray':'6,4'
+      fill:'none', stroke:rgba(P.pos, 0.25), 'stroke-width':3, 'stroke-dasharray':'6,4'
     }));
     return;
   }
 
   const ext = Math.max(W, H) / scale * 1.5;
   for (const { vec, lam } of eigen.dirs) {
-    const col = lam >= 0 ? 'rgba(63,185,80,0.55)' : 'rgba(248,81,73,0.55)';
+    const col = lam >= 0 ? rgba(P.pos, 0.55) : rgba(P.neg, 0.55);
     const [ux, uy] = vec;
     const [x1,y1] = toS(-ext*ux, -ext*uy);
     const [x2,y2] = toS( ext*ux,  ext*uy);
@@ -575,7 +518,7 @@ function drawEigenlines() {
     g.appendChild(ns('text',{
       x:lx, y:ly, 'text-anchor':'middle', 'dominant-baseline':'middle',
       fill:col, 'font-size':10, 'font-style':'italic',
-      'paint-order':'stroke', stroke:'#0d1117', 'stroke-width':3
+      'paint-order':'stroke', stroke:P.bg, 'stroke-width':3
     }, `λ=${f1(lam)}`));
   }
 }
@@ -617,10 +560,10 @@ function drawVectors() {
   alignSign = dot >= 0 ? 1 : -1;
 
   // Colors and markers
-  const hiColor = alignSign > 0 ? '#3fb950' : '#f85149';
+  const hiColor = alignSign > 0 ? P.pos : P.neg;
   const hiMark  = alignSign > 0 ? 'mk-hi-pos' : 'mk-hi-neg';
-  const vColor  = aligned ? hiColor : '#58a6ff';
-  const AvColor = aligned ? hiColor : '#f0883e';
+  const vColor  = aligned ? hiColor : P.v;
+  const AvColor = aligned ? hiColor : P.av;
   const vMark   = aligned ? hiMark : 'mk-v';
   const AvMark  = aligned ? hiMark : 'mk-Av';
   const vW      = aligned ? 3.5 : 2.5;
@@ -638,7 +581,7 @@ function drawVectors() {
   $('g-v').appendChild(ns('circle',{
     cx:vex, cy:vey, r:7,
     fill:vColor, opacity:0.92,
-    stroke:'#0d1117', 'stroke-width':1.5,
+    stroke:P.bg, 'stroke-width':1.5,
     style:'cursor:grab'
   }));
 
@@ -650,7 +593,7 @@ function drawVectors() {
   lg.appendChild(ns('text',{
     x:vlx, y:vly, 'text-anchor':'middle', 'dominant-baseline':'middle',
     fill:vColor, 'font-size':14, 'font-weight':700, 'font-style':'italic',
-    'paint-order':'stroke', stroke:'#0d1117', 'stroke-width':3
+    'paint-order':'stroke', stroke:P.bg, 'stroke-width':3
   },'v'));
 
   // Av label: beyond Av tip
@@ -661,7 +604,7 @@ function drawVectors() {
     lg.appendChild(ns('text',{
       x:alx, y:aly, 'text-anchor':'middle', 'dominant-baseline':'middle',
       fill:AvColor, 'font-size':14, 'font-weight':700, 'font-style':'italic',
-      'paint-order':'stroke', stroke:'#0d1117', 'stroke-width':3
+      'paint-order':'stroke', stroke:P.bg, 'stroke-width':3
     },'Av'));
   }
 
@@ -674,7 +617,7 @@ function drawVectors() {
     lg.appendChild(ns('text',{
       x:mid[0], y:mid[1], 'text-anchor':'middle', 'dominant-baseline':'middle',
       fill:hiColor, 'font-size':11, 'font-weight':600,
-      'paint-order':'stroke', stroke:'#0d1117', 'stroke-width':3
+      'paint-order':'stroke', stroke:P.bg, 'stroke-width':3
     }, `Av = ${f2(lam)}·v`));
   }
 }
@@ -877,6 +820,12 @@ document.querySelectorAll('.preset-btn').forEach(btn => {
 });
 
 // ─── Init ─────────────────────────────────────────────────────────
+readPalette();
+// Sync theme button label with the (pre-paint-applied) saved theme
+if (document.documentElement.dataset.theme === 'dark') {
+  $('theme-btn').textContent = '\u2600 Hell';
+  $('theme-btn').setAttribute('aria-label', 'Helles Design');
+}
 new ResizeObserver(() => onResize()).observe($('svg-wrap'));
 onResize();
 

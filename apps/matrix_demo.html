@@ -4,43 +4,32 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Matrizen als lineare Abbildungen</title>
+<script>
+  // Apply the saved theme before first paint (light is the default)
+  try { if (localStorage.getItem('math1-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/math1.css">
 <style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-body {
-  display: flex;
-  height: 100vh;
-  overflow: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  font-size: 13px;
-  background: #0d1117;
-  color: #c9d1d9;
+:root {
+  --c-col1:    #1747c9;   /* 1. Spalte / Ae₁ (blue family)                */
+  --c-col2:    #d96800;   /* 2. Spalte / Ae₂ (orange family)              */
+  --c-pos:     #1a7f37;   /* det > 0: erhaltend                           */
+  --c-neg:     #cf222e;   /* det < 0: umgekehrt                           */
+  --c-zero:    #a66a00;   /* det = 0: entartet                            */
+  --c-tgridx: #b1c7ee;   /* transformiertes Gitter, ursprünglich x = i   */
+  --c-tgridy: #b2d8be;   /* transformiertes Gitter, ursprünglich y = i   */
+}
+:root[data-theme="dark"] {
+  --c-col1:    #58a6ff;
+  --c-col2:    #f0883e;
+  --c-pos:     #3fb950;
+  --c-neg:     #f85149;
+  --c-zero:    #e3b341;
+  --c-tgridx: #1d3d6b;
+  --c-tgridy: #1a4535;
 }
 
-/* ── Left panel ───────────────────────────────────────────────── */
-#left {
-  width: 390px;
-  min-width: 330px;
-  height: 100vh;
-  overflow-y: auto;
-  background: #161b22;
-  border-right: 1px solid #21262d;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex-shrink: 0;
-}
-
-/* ── Right panel ──────────────────────────────────────────────── */
-#right {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  background: #0d1117;
-  overflow: hidden;
-}
+#left { width: 390px; min-width: 330px; }
 
 #svg-wrap {
   flex: 1;
@@ -53,52 +42,36 @@ body {
   display: block;
 }
 
-/* ── Typography ───────────────────────────────────────────────── */
-h1 {
-  font-size: 14px;
-  font-weight: 700;
-  color: #79c0ff;
-  line-height: 1.35;
-  letter-spacing: 0.01em;
-}
+.explain { font-size: 14px; color: var(--muted); line-height: 1.6; }
+.explain .blue   { color: var(--c-col1); }
+.explain .orange { color: var(--c-col2); }
 
-/* ── Card ─────────────────────────────────────────────────────── */
-.card {
-  background: #1c2128;
-  border: 1px solid #30363d;
-  border-radius: 8px;
-  padding: 10px 12px;
-}
-
-.card-label {
-  font-size: 10px;
-  font-weight: 700;
-  color: #388bfd;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  display: block;
-  margin-bottom: 8px;
-}
+/* SVG arrowheads follow the column colors */
+#arr-e1 path { fill: var(--c-col1); }
+#arr-e2 path { fill: var(--c-col2); }
 
 /* ── Select ───────────────────────────────────────────────────── */
 select {
   width: 100%;
-  background: #21262d;
-  border: 1px solid #30363d;
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  color: #c9d1d9;
+  color: var(--text);
   padding: 6px 8px;
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
   outline: none;
   -webkit-appearance: none;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M6 8L0 0h12z' fill='%236e7681'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M6 8L0 0h12z' fill='%234a535d'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 10px center;
   padding-right: 28px;
 }
-select:focus { border-color: #388bfd; }
+:root[data-theme="dark"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M6 8L0 0h12z' fill='%236e7681'/%3E%3C/svg%3E");
+}
+select:focus { border-color: var(--accent); }
 
 /* ── Sliders ──────────────────────────────────────────────────── */
 .slider-row {
@@ -109,7 +82,7 @@ select:focus { border-color: #388bfd; }
 }
 
 .slider-label {
-  font-size: 12px;
+  font-size: 14px;
   width: 14px;
   flex-shrink: 0;
   font-weight: 700;
@@ -117,44 +90,21 @@ select:focus { border-color: #388bfd; }
   font-style: italic;
   text-align: center;
 }
+.col1 .slider-label { color: var(--c-col1); }
+.col2 .slider-label { color: var(--c-col2); }
 
 .slider-val {
-  font-size: 11px;
-  color: #c9d1d9;
+  font-size: 13px;
+  color: var(--text);
   width: 36px;
   text-align: right;
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
-
-input[type=range] {
-  flex: 1;
-  -webkit-appearance: none;
-  appearance: none;
-  height: 5px;
-  background: #30363d;
-  border-radius: 3px;
-  outline: none;
-  cursor: pointer;
-}
-input[type=range]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #388bfd;
-  box-shadow: 0 0 0 3px rgba(56,139,253,0.2);
-  cursor: pointer;
-  transition: box-shadow 0.15s;
-}
-input[type=range]:active::-webkit-slider-thumb {
-  box-shadow: 0 0 0 5px rgba(56,139,253,0.3);
-}
-.col1 input[type=range]::-webkit-slider-thumb { background: #58a6ff; }
-.col2 input[type=range]::-webkit-slider-thumb { background: #f0883e; }
-.col2 input[type=range]:active::-webkit-slider-thumb {
-  box-shadow: 0 0 0 5px rgba(240,136,62,0.3);
-}
+.col1 input[type=range]::-webkit-slider-thumb { background: var(--c-col1); }
+.col2 input[type=range]::-webkit-slider-thumb { background: var(--c-col2); }
+.col1 input[type=range]::-moz-range-thumb { background: var(--c-col1); }
+.col2 input[type=range]::-moz-range-thumb { background: var(--c-col2); }
 
 /* ── Matrix display ───────────────────────────────────────────── */
 .matrix-display {
@@ -167,7 +117,7 @@ input[type=range]:active::-webkit-slider-thumb {
 
 .matrix-bracket {
   font-size: 40px;
-  color: #6e7681;
+  color: var(--muted);
   font-weight: 100;
   line-height: 1;
   margin-top: -2px;
@@ -188,8 +138,8 @@ input[type=range]:active::-webkit-slider-thumb {
   min-width: 36px;
 }
 
-.col1-entry { color: #58a6ff; }
-.col2-entry { color: #f0883e; }
+.col1-entry { color: var(--c-col1); }
+.col2-entry { color: var(--c-col2); }
 
 /* ── Toggles ──────────────────────────────────────────────────── */
 .toggle-row {
@@ -201,70 +151,33 @@ input[type=range]:active::-webkit-slider-thumb {
 .toggle-row:first-of-type { margin-top: 0; }
 
 .toggle-row label {
-  font-size: 11.5px;
-  color: #8b949e;
+  font-size: 14px;
+  color: var(--muted);
   cursor: pointer;
 }
 
 .toggle-row input[type=checkbox] {
-  accent-color: #388bfd;
+  accent-color: var(--accent);
   width: 14px;
   height: 14px;
   cursor: pointer;
 }
 
-/* ── Readouts ─────────────────────────────────────────────────── */
-.readout-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: 4px 0;
-  border-bottom: 1px solid #21262d;
-  font-size: 11.5px;
-}
-.readout-row:last-child { border-bottom: none; }
+/* ── Readout value colors ─────────────────────────────────────── */
+.val-pos  { color: var(--c-pos); }
+.val-neg  { color: var(--c-neg); }
+.val-zero { color: var(--c-zero); }
 
-.readout-key { color: #8b949e; }
-.readout-val { font-weight: 600; font-variant-numeric: tabular-nums; }
-
-.val-pos  { color: #3fb950; }
-.val-neg  { color: #f85149; }
-.val-zero { color: #e3b341; }
-
-/* ── Explanation ──────────────────────────────────────────────── */
-.explain {
-  font-size: 11.5px;
-  color: #8b949e;
-  line-height: 1.65;
-}
-.explain .blue   { color: #58a6ff; }
-.explain .orange { color: #f0883e; }
-
-.sep { height: 1px; background: #21262d; margin: 6px 0; }
-
-/* ── Accessibility & UX improvements ─────────────────────────────── */
-*:focus-visible { outline: 2px solid #388bfd; outline-offset: 2px; }
-input[type=range]:focus-visible { outline-offset: 4px; }
-.mode-btn { min-height: 36px; }
-.play-btn { min-height: 40px; padding-top: 9px; padding-bottom: 9px; }
-.card-label { font-size: 11px; }
-#back-link {
-  display: inline-flex; align-items: center; gap: 4px;
-  color: #6e7681; font-size: 11px; font-weight: 500;
-  text-decoration: none; padding: 2px 0 6px; flex-shrink: 0;
-  transition: color 0.15s; letter-spacing: 0.01em;
-}
-#back-link:hover { color: #c9d1d9; }
-#back-link:focus-visible { border-radius: 3px; }
-@media (prefers-reduced-motion: reduce) {
-  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
-}
+.sep { height: 1px; background: var(--border-2); margin: 6px 0; }
 </style>
 </head>
 <body>
-
 <div id="left">
-  <a href="../teaching.html" id="back-link">&#8592; Teaching</a>
+
+  <div class="topbar">
+    <a href="../teaching.html" id="back-link">&#8592; Teaching</a>
+    <button class="theme-btn" id="theme-btn" aria-label="Dunkles Design">&#9790; Dunkel</button>
+  </div>
 
   <h1>Matrizen als lineare Abbildungen</h1>
 
@@ -295,12 +208,12 @@ input[type=range]:focus-visible { outline-offset: 4px; }
 
     <div class="col1">
       <div class="slider-row">
-        <span class="slider-label" style="color:#58a6ff">a</span>
+        <span class="slider-label">a</span>
         <input type="range" id="sl-a" min="-3" max="3" step="0.1" value="1">
         <span class="slider-val" id="val-a">1.0</span>
       </div>
       <div class="slider-row">
-        <span class="slider-label" style="color:#58a6ff">c</span>
+        <span class="slider-label">c</span>
         <input type="range" id="sl-c" min="-3" max="3" step="0.1" value="0">
         <span class="slider-val" id="val-c">0.0</span>
       </div>
@@ -310,12 +223,12 @@ input[type=range]:focus-visible { outline-offset: 4px; }
 
     <div class="col2">
       <div class="slider-row">
-        <span class="slider-label" style="color:#f0883e">b</span>
+        <span class="slider-label">b</span>
         <input type="range" id="sl-b" min="-3" max="3" step="0.1" value="0">
         <span class="slider-val" id="val-b">0.0</span>
       </div>
       <div class="slider-row">
-        <span class="slider-label" style="color:#f0883e">d</span>
+        <span class="slider-label">d</span>
         <input type="range" id="sl-d" min="-3" max="3" step="0.1" value="1">
         <span class="slider-val" id="val-d">1.0</span>
       </div>
@@ -368,21 +281,21 @@ input[type=range]:focus-visible { outline-offset: 4px; }
   <!-- Readouts -->
   <div class="card">
     <span class="card-label">Kenngrößen</span>
-    <div class="readout-row">
-      <span class="readout-key">det(A)</span>
-      <span class="readout-val" id="read-det">1.000</span>
+    <div class="r-row">
+      <span class="r-key">det(A)</span>
+      <span class="r-val" id="read-det">1.000</span>
     </div>
-    <div class="readout-row">
-      <span class="readout-key">Flächenskalierung |det A|</span>
-      <span class="readout-val" id="read-area">1.000</span>
+    <div class="r-row">
+      <span class="r-key">Flächenskalierung |det A|</span>
+      <span class="r-val" id="read-area">1.000</span>
     </div>
-    <div class="readout-row">
-      <span class="readout-key">Orientierung</span>
-      <span class="readout-val" id="read-orient">erhaltend</span>
+    <div class="r-row">
+      <span class="r-key">Orientierung</span>
+      <span class="r-val" id="read-orient">erhaltend</span>
     </div>
-    <div class="readout-row">
-      <span class="readout-key">Rang</span>
-      <span class="readout-val" id="read-rank">2</span>
+    <div class="r-row">
+      <span class="r-key">Rang</span>
+      <span class="r-val" id="read-rank">2</span>
     </div>
   </div>
 </div>
@@ -393,10 +306,10 @@ input[type=range]:focus-visible { outline-offset: 4px; }
     <svg id="plot" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <marker id="arr-e1" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
-          <path d="M0,0 L0,6 L8,3 z" fill="#58a6ff"/>
+          <path d="M0,0 L0,6 L8,3 z"/>
         </marker>
         <marker id="arr-e2" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
-          <path d="M0,0 L0,6 L8,3 z" fill="#f0883e"/>
+          <path d="M0,0 L0,6 L8,3 z"/>
         </marker>
       </defs>
 
@@ -411,9 +324,36 @@ input[type=range]:focus-visible { outline-offset: 4px; }
     </svg>
   </div>
 </div>
-
 <script>
 const $ = id => document.getElementById(id);
+
+// ── Theme palette (read from the --c-* tokens in math1.css) ────────
+let P = {};
+function rgba(hex, a) {
+  const h = hex.replace('#', '');
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+function readPalette() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ['col1', 'col2', 'pos', 'neg', 'zero', 'tgridx', 'tgridy', 'grid', 'axis', 'label'])
+    P[k] = cs.getPropertyValue('--c-' + k).trim();
+  P.muted  = cs.getPropertyValue('--muted').trim();
+  P.card   = cs.getPropertyValue('--card').trim();
+  P.bg     = cs.getPropertyValue('--bg').trim();
+  P.border = cs.getPropertyValue('--border').trim();
+}
+function setTheme(dark) {
+  if (dark) document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem('math1-theme', dark ? 'dark' : 'light'); } catch (e) {}
+  $('theme-btn').textContent = dark ? '\u2600 Hell' : '\u263e Dunkel';
+  $('theme-btn').setAttribute('aria-label', dark ? 'Helles Design' : 'Dunkles Design');
+  readPalette();
+  render();
+}
+$('theme-btn').addEventListener('click', () =>
+  setTheme(document.documentElement.dataset.theme !== 'dark'));
 
 // ── State ──────────────────────────────────────────────────────────
 let A = { a: 1, b: 0, c: 0, d: 1 };
@@ -462,10 +402,10 @@ function drawOrigGrid() {
   for (let i = -GRID_RANGE; i <= GRID_RANGE; i++) {
     const [x1, y1] = toSVG(i, -GRID_RANGE);
     const [x2, y2] = toSVG(i,  GRID_RANGE);
-    g.appendChild(svgEl('line', { x1, y1, x2, y2, stroke: '#21262d', 'stroke-width': 0.8 }));
+    g.appendChild(svgEl('line', { x1, y1, x2, y2, stroke: P.grid, 'stroke-width': 0.8 }));
     const [x3, y3] = toSVG(-GRID_RANGE, i);
     const [x4, y4] = toSVG( GRID_RANGE, i);
-    g.appendChild(svgEl('line', { x1: x3, y1: y3, x2: x4, y2: y4, stroke: '#21262d', 'stroke-width': 0.8 }));
+    g.appendChild(svgEl('line', { x1: x3, y1: y3, x2: x4, y2: y4, stroke: P.grid, 'stroke-width': 0.8 }));
   }
 }
 
@@ -474,17 +414,17 @@ function drawAxes() {
   clearLayer('layer-axes');
   const g = $('layer-axes');
 
-  g.appendChild(svgEl('line', { x1: 0, y1: cy, x2: W, y2: cy, stroke: '#30363d', 'stroke-width': 1 }));
-  g.appendChild(svgEl('line', { x1: cx, y1: 0, x2: cx, y2: H, stroke: '#30363d', 'stroke-width': 1 }));
+  g.appendChild(svgEl('line', { x1: 0, y1: cy, x2: W, y2: cy, stroke: P.axis, 'stroke-width': 1 }));
+  g.appendChild(svgEl('line', { x1: cx, y1: 0, x2: cx, y2: H, stroke: P.axis, 'stroke-width': 1 }));
 
   for (let i = -GRID_RANGE; i <= GRID_RANGE; i++) {
     if (i === 0) continue;
     const [sx] = toSVG(i, 0);
     const [, sy] = toSVG(0, i);
-    g.appendChild(svgEl('line', { x1: sx, y1: cy - 3, x2: sx, y2: cy + 3, stroke: '#484f58', 'stroke-width': 1 }));
-    g.appendChild(svgEl('line', { x1: cx - 3, y1: sy, x2: cx + 3, y2: sy, stroke: '#484f58', 'stroke-width': 1 }));
-    g.appendChild(svgEl('text', { x: sx, y: cy + 14, 'text-anchor': 'middle', fill: '#484f58', 'font-size': 10 }, i));
-    g.appendChild(svgEl('text', { x: cx - 7, y: sy + 4, 'text-anchor': 'end', fill: '#484f58', 'font-size': 10 }, i));
+    g.appendChild(svgEl('line', { x1: sx, y1: cy - 3, x2: sx, y2: cy + 3, stroke: P.axis, 'stroke-width': 1 }));
+    g.appendChild(svgEl('line', { x1: cx - 3, y1: sy, x2: cx + 3, y2: sy, stroke: P.axis, 'stroke-width': 1 }));
+    g.appendChild(svgEl('text', { x: sx, y: cy + 14, 'text-anchor': 'middle', fill: P.label, 'font-size': 10 }, i));
+    g.appendChild(svgEl('text', { x: cx - 7, y: sy + 4, 'text-anchor': 'end', fill: P.label, 'font-size': 10 }, i));
   }
 }
 
@@ -498,11 +438,11 @@ function drawTransformedGrid() {
     // originally-vertical lines (x = i)
     let [ax1, ay1] = applyA(i, -R); let [sx1, sy1] = toSVG(ax1, ay1);
     let [ax2, ay2] = applyA(i,  R); let [sx2, sy2] = toSVG(ax2, ay2);
-    g.appendChild(svgEl('line', { x1: sx1, y1: sy1, x2: sx2, y2: sy2, stroke: '#1d3d6b', 'stroke-width': 1 }));
+    g.appendChild(svgEl('line', { x1: sx1, y1: sy1, x2: sx2, y2: sy2, stroke: P.tgridx, 'stroke-width': 1 }));
     // originally-horizontal lines (y = i)
     let [ax3, ay3] = applyA(-R, i); let [sx3, sy3] = toSVG(ax3, ay3);
     let [ax4, ay4] = applyA( R, i); let [sx4, sy4] = toSVG(ax4, ay4);
-    g.appendChild(svgEl('line', { x1: sx3, y1: sy3, x2: sx4, y2: sy4, stroke: '#1a4535', 'stroke-width': 1 }));
+    g.appendChild(svgEl('line', { x1: sx3, y1: sy3, x2: sx4, y2: sy4, stroke: P.tgridy, 'stroke-width': 1 }));
   }
 }
 
@@ -518,8 +458,8 @@ function drawUnitSquare() {
     const pts = corners.map(([x,y]) => toSVG(x,y).join(',')).join(' ');
     $('layer-square-orig').appendChild(svgEl('polygon', {
       points: pts,
-      fill: 'rgba(88,166,255,0.05)',
-      stroke: '#30363d',
+      fill: rgba(P.col1, 0.05),
+      stroke: P.border,
       'stroke-width': 1,
       'stroke-dasharray': '4,3'
     }));
@@ -529,12 +469,12 @@ function drawUnitSquare() {
 
   const det = A.a * A.d - A.b * A.c;
   const eps = 1e-6;
-  const fillColor   = Math.abs(det) < eps ? 'rgba(227,179,65,0.15)'
-                    : det > 0             ? 'rgba(63,185,80,0.15)'
-                    :                       'rgba(248,81,73,0.18)';
-  const strokeColor = Math.abs(det) < eps ? '#e3b341'
-                    : det > 0             ? '#3fb950'
-                    :                       '#f85149';
+  const fillColor   = Math.abs(det) < eps ? rgba(P.zero, 0.15)
+                    : det > 0             ? rgba(P.pos, 0.15)
+                    :                       rgba(P.neg, 0.18);
+  const strokeColor = Math.abs(det) < eps ? P.zero
+                    : det > 0             ? P.pos
+                    :                       P.neg;
 
   const transformed = corners.map(([x,y]) => applyA(x,y));
   const pts = transformed.map(([x,y]) => toSVG(x,y).join(',')).join(' ');
@@ -594,8 +534,8 @@ function drawVectors() {
     }, labelTxt));
   }
 
-  arrow(A.a, A.c, '#58a6ff', 'arr-e1', 'Ae₁');
-  arrow(A.b, A.d, '#f0883e', 'arr-e2', 'Ae₂');
+  arrow(A.a, A.c, P.col1, 'arr-e1', 'Ae₁');
+  arrow(A.b, A.d, P.col2, 'arr-e2', 'Ae₂');
 }
 
 // ── Update readouts ────────────────────────────────────────────────
@@ -605,17 +545,17 @@ function updateReadouts() {
 
   const detEl = $('read-det');
   detEl.textContent = det.toFixed(3);
-  detEl.className = 'readout-val ' + (Math.abs(det) < eps ? 'val-zero' : det > 0 ? 'val-pos' : 'val-neg');
+  detEl.className = 'r-val ' + (Math.abs(det) < eps ? 'val-zero' : det > 0 ? 'val-pos' : 'val-neg');
 
   $('read-area').textContent = Math.abs(det).toFixed(3);
 
   const orientEl = $('read-orient');
   if (Math.abs(det) < eps) {
     orientEl.textContent = 'entartet';
-    orientEl.className = 'readout-val val-zero';
+    orientEl.className = 'r-val val-zero';
   } else {
     orientEl.textContent = det > 0 ? 'erhaltend' : 'umgekehrt';
-    orientEl.className = 'readout-val ' + (det > 0 ? 'val-pos' : 'val-neg');
+    orientEl.className = 'r-val ' + (det > 0 ? 'val-pos' : 'val-neg');
   }
 
   const rank = Math.abs(det) > eps ? 2
@@ -623,7 +563,7 @@ function updateReadouts() {
     : 0;
   const rankEl = $('read-rank');
   rankEl.textContent = rank;
-  rankEl.className = 'readout-val ' + (rank === 2 ? 'val-pos' : rank === 1 ? 'val-zero' : 'val-neg');
+  rankEl.className = 'r-val ' + (rank === 2 ? 'val-pos' : rank === 1 ? 'val-zero' : 'val-neg');
 }
 
 // ── Update slider display labels ───────────────────────────────────
@@ -665,6 +605,13 @@ for (const id of ['tog-grid','tog-orig','tog-square','tog-vec']) {
   $(id).addEventListener('change', () => render());
 }
 
+// ── Init ───────────────────────────────────────────────────────────
+readPalette();
+// Sync theme button label with the (pre-paint-applied) saved theme
+if (document.documentElement.dataset.theme === 'dark') {
+  $('theme-btn').textContent = '\u2600 Hell';
+  $('theme-btn').setAttribute('aria-label', 'Helles Design');
+}
 new ResizeObserver(() => onResize()).observe($('svg-wrap'));
 onResize();
 </script>

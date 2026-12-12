@@ -4,96 +4,68 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Vom Skalarprodukt zum L²-Skalarprodukt</title>
+<script>
+  // Apply the saved theme before first paint (light is the default)
+  try { if (localStorage.getItem('math1-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/math1.css">
 <style>
-/* ── Reset & base ─────────────────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-body {
-  display: flex;
-  height: 100vh;
-  overflow: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  font-size: 13px;
-  background: #0d1117;
-  color: #c9d1d9;
+:root {
+  --c-f:      #1747c9;  /* f(x) — blue family                         */
+  --c-g:      #cc5844;  /* g(x) — coral family                        */
+  --c-gold:   #a66a00;  /* f·g Produkt — gold (app-level, consistent) */
+  --c-pos:    #1a7f37;  /* konvergiert                                */
+  --c-neg:    #cf222e;  /* divergiert / Fehler                        */
+  --c-plotbg: #f6f8fa;
+  --c-zero:   #d8dee4;  /* Nulllinie                                  */
+  --c-axline: #d0d7de;  /* Achsenlinie                                */
+  --c-bar-edge:      rgba(31,35,40,0.25);
+  --c-dot-edge:      rgba(31,35,40,0.35);
+  --c-legend-border: rgba(31,35,40,0.15);
+}
+:root[data-theme="dark"] {
+  --c-f:      #58a6ff;
+  --c-g:      #f78166;
+  --c-gold:   #e3b341;
+  --c-pos:    #3fb950;
+  --c-neg:    #f85149;
+  --c-plotbg: #13161d;
+  --c-zero:   #2d333b;
+  --c-axline: #21262d;
+  --c-bar-edge:      rgba(255,255,255,0.15);
+  --c-dot-edge:      rgba(255,255,255,0.25);
+  --c-legend-border: rgba(255,255,255,0.07);
 }
 
-/* ── Left panel ───────────────────────────────────────────────── */
-#left {
-  width: 390px;
-  min-width: 330px;
-  height: 100vh;
-  overflow-y: auto;
-  background: #161b22;
-  border-right: 1px solid #21262d;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex-shrink: 0;
-}
-
-/* ── Right panel ──────────────────────────────────────────────── */
-#right {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  background: #0d1117;
-  overflow: hidden;
-}
+#left { width: 390px; min-width: 330px; }
 
 .plot-wrap {
   flex: 1;
   min-height: 0;
 }
 
-/* ── Typography ───────────────────────────────────────────────── */
-h1 {
-  font-size: 14px;
-  font-weight: 700;
-  color: #79c0ff;
-  line-height: 1.35;
-  letter-spacing: 0.01em;
-}
-
-/* ── Card / control group ─────────────────────────────────────── */
-.card {
-  background: #1c2128;
-  border: 1px solid #30363d;
-  border-radius: 8px;
-  padding: 10px 12px;
-}
-
-.card-label {
-  font-size: 10px;
-  font-weight: 700;
-  color: #388bfd;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  display: block;
-  margin-bottom: 7px;
-}
-
 /* ── Select ───────────────────────────────────────────────────── */
 select {
   width: 100%;
-  background: #21262d;
-  border: 1px solid #30363d;
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  color: #c9d1d9;
+  color: var(--text);
   padding: 6px 8px;
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
   outline: none;
   -webkit-appearance: none;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M6 8L0 0h12z' fill='%236e7681'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M6 8L0 0h12z' fill='%234a535d'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 10px center;
   padding-right: 28px;
 }
-select:focus { border-color: #388bfd; }
+:root[data-theme="dark"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M6 8L0 0h12z' fill='%236e7681'/%3E%3C/svg%3E");
+}
+select:focus { border-color: var(--accent); }
 
 /* ── Slider ───────────────────────────────────────────────────── */
 .slider-row {
@@ -102,32 +74,8 @@ select:focus { border-color: #388bfd; }
   gap: 8px;
   margin-top: 4px;
 }
-
-.slider-row span { font-size: 10px; color: #484f58; flex-shrink: 0; }
-
-input[type=range] {
-  flex: 1;
-  -webkit-appearance: none;
-  appearance: none;
-  height: 5px;
-  background: #30363d;
-  border-radius: 3px;
-  outline: none;
-  cursor: pointer;
-}
-input[type=range]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #388bfd;
-  box-shadow: 0 0 0 3px rgba(56,139,253,0.2);
-  cursor: pointer;
-  transition: box-shadow 0.15s;
-}
-input[type=range]:active::-webkit-slider-thumb {
-  box-shadow: 0 0 0 5px rgba(56,139,253,0.3);
-}
+.slider-row span { font-size: 12px; color: var(--muted); flex-shrink: 0; }
+input[type=range] { flex: 1; }
 
 .n-ticks {
   display: flex;
@@ -135,14 +83,14 @@ input[type=range]:active::-webkit-slider-thumb {
   padding: 2px 1px 0;
 }
 .n-ticks span {
-  font-size: 9.5px;
-  color: #484f58;
+  font-size: 11px;
+  color: var(--muted);
   text-align: center;
   flex: 1;
 }
 
-.n-subtext { font-size: 10.5px; color: #484f58; margin-top: 5px; }
-.n-subtext em { color: #6e7681; font-style: normal; }
+.n-subtext { font-size: 12px; color: var(--muted); margin-top: 5px; }
+.n-subtext em { color: var(--text); font-style: normal; }
 
 /* ── Toggle ───────────────────────────────────────────────────── */
 .toggle-row {
@@ -161,7 +109,7 @@ input[type=range]:active::-webkit-slider-thumb {
 .knob {
   position: absolute;
   inset: 0;
-  background: #30363d;
+  background: var(--border);
   border-radius: 21px;
   cursor: pointer;
   transition: background 0.2s;
@@ -171,85 +119,54 @@ input[type=range]:active::-webkit-slider-thumb {
   position: absolute;
   width: 15px; height: 15px;
   left: 3px; top: 3px;
-  background: #6e7681;
+  background: var(--muted);
   border-radius: 50%;
   transition: transform 0.2s, background 0.2s;
 }
-.switch input:checked + .knob { background: #1a3a6b; }
+.switch input:checked + .knob { background: color-mix(in srgb, var(--accent) 25%, var(--card)); }
 .switch input:checked + .knob::before {
   transform: translateX(17px);
-  background: #388bfd;
+  background: var(--accent);
 }
 
-.toggle-text { font-size: 12.5px; color: #8b949e; }
+.toggle-text { font-size: 14px; color: var(--muted); }
 
-/* ── Readout ──────────────────────────────────────────────────── */
-#readout { display: flex; flex-direction: column; gap: 0; }
+/* ── Readout value colors ─────────────────────────────────────── */
+.r-val { max-width: 55%; }
+.r-val.gold  { color: var(--c-gold); }
+.r-val.green { color: var(--c-pos); }
+.r-val.red   { color: var(--c-neg); }
 
-.r-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: 5px 0;
-  border-bottom: 1px solid #21262d;
-}
-.r-row:last-child { border-bottom: none; }
-
-.r-key { color: #6e7681; font-size: 11.5px; }
-.r-val {
-  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Courier New', monospace;
-  font-size: 12.5px;
-  color: #e6edf3;
-  font-weight: 600;
-}
-.r-val.gold  { color: #e3b341; }
-.r-val.green { color: #3fb950; }
-.r-val.red   { color: #f85149; }
+/* Inline value displays in the "Stützpunkte" card label */
+#n-display  { color: var(--c-gold); }
+#dx-display { color: var(--muted); }
 
 /* ── Math formula box ─────────────────────────────────────────── */
 .math-box {
   margin-top: 9px;
   padding: 9px 10px;
-  background: #0d1117;
+  background: var(--bg);
   border-radius: 6px;
-  border: 1px solid #21262d;
-  font-size: 12.5px;
-  color: #8b949e;
+  border: 1px solid var(--border-2);
+  font-size: 13.5px;
+  color: var(--muted);
   line-height: 1.7;
   text-align: center;
 }
-.math-box .em { color: #e3b341; font-style: normal; }
-.math-box .blue { color: #79c0ff; }
-.math-box .red  { color: #f85149; }
+.math-box .em { color: var(--c-gold); font-style: normal; }
+.math-box .blue { color: var(--c-f); }
+.math-box .red  { color: var(--c-neg); }
 
 /* ── Warning ──────────────────────────────────────────────────── */
 #warning {
   display: none;
-  background: rgba(248,81,73,0.08);
-  border: 1px solid rgba(248,81,73,0.25);
+  background: color-mix(in srgb, var(--c-neg) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-neg) 28%, transparent);
   border-radius: 6px;
   padding: 8px 10px;
-  font-size: 11px;
-  color: #f85149;
+  font-size: 12.5px;
+  color: var(--c-neg);
   line-height: 1.55;
-}
-
-/* ── Accessibility & UX improvements ─────────────────────────────── */
-*:focus-visible { outline: 2px solid #388bfd; outline-offset: 2px; }
-input[type=range]:focus-visible { outline-offset: 4px; }
-.mode-btn { min-height: 36px; }
-.play-btn { min-height: 40px; padding-top: 9px; padding-bottom: 9px; }
-.card-label { font-size: 11px; }
-#back-link {
-  display: inline-flex; align-items: center; gap: 4px;
-  color: #6e7681; font-size: 11px; font-weight: 500;
-  text-decoration: none; padding: 2px 0 6px; flex-shrink: 0;
-  transition: color 0.15s; letter-spacing: 0.01em;
-}
-#back-link:hover { color: #c9d1d9; }
-#back-link:focus-visible { border-radius: 3px; }
-@media (prefers-reduced-motion: reduce) {
-  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
 </style>
 </head>
@@ -260,7 +177,10 @@ input[type=range]:focus-visible { outline-offset: 4px; }
 ══════════════════════════════════════════════════════════════ -->
 <div id="left">
 
-  <a href="../teaching.html" id="back-link">&#8592; Teaching</a>
+  <div class="topbar">
+    <a href="../teaching.html" id="back-link">&#8592; Teaching</a>
+    <button class="theme-btn" id="theme-btn" aria-label="Dunkles Design">&#9790; Dunkel</button>
+  </div>
 
   <!-- Funktionenpaar -->
   <div class="card">
@@ -277,8 +197,8 @@ input[type=range]:focus-visible { outline-offset: 4px; }
   <!-- N-Schieberegler -->
   <div class="card">
     <span class="card-label">
-      Stützpunkte: N = <span id="n-display" style="color:#e3b341;">3</span>
-      &ensp;|&ensp; Δx = <span id="dx-display" style="color:#6e7681;">—</span>
+      Stützpunkte: N = <span id="n-display">3</span>
+      &ensp;|&ensp; Δx = <span id="dx-display">—</span>
     </span>
     <div class="slider-row">
       <span>3</span>
@@ -474,44 +394,75 @@ function fmt(x) {
   return parseFloat(x.toPrecision(7)).toString();
 }
 
-// ── Color palette ────────────────────────────────────────────────
-const C = {
-  bg:      '#0d1117',
-  plotBg:  '#13161d',
-  grid:    '#1c2128',
-  zero:    '#2d333b',
-  text:    '#8b949e',
-  f:       '#58a6ff',   // blue  — f(x)
-  g:       '#f78166',   // coral — g(x)
-  prod:    '#e3b341',   // gold  — f·g
-  posArea: 'rgba(88,166,255,0.11)',
-  negArea: 'rgba(247,129,102,0.14)',
-  posBar:  'rgba(88,166,255,0.60)',
-  negBar:  'rgba(247,129,102,0.60)',
-  barEdge: 'rgba(255,255,255,0.15)',
-};
+// ── Color palette (read from the --c-* tokens in math1.css) ──────
+const P = {};
+let C = {};
+function rgba(hex, a) {
+  const h = hex.replace('#', '');
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+function readPalette() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ['f','g','gold','pos','neg','plotbg','zero','axline','grid','label'])
+    P[k] = cs.getPropertyValue('--c-' + k).trim();
+  P.bg    = cs.getPropertyValue('--bg').trim();
+  P.muted = cs.getPropertyValue('--muted').trim();
+  C = {
+    bg:       P.bg,
+    plotBg:   P.plotbg,
+    grid:     P.grid,
+    zero:     P.zero,
+    axline:   P.axline,
+    text:     P.label,
+    f:        P.f,
+    g:        P.g,
+    prod:     P.gold,
+    posArea:  rgba(P.f, 0.11),
+    negArea:  rgba(P.g, 0.14),
+    posBar:   rgba(P.f, 0.60),
+    negBar:   rgba(P.g, 0.60),
+    barEdge:  cs.getPropertyValue('--c-bar-edge').trim(),
+    dotEdge:  cs.getPropertyValue('--c-dot-edge').trim(),
+    legendBorder: cs.getPropertyValue('--c-legend-border').trim(),
+  };
+}
+function setTheme(dark) {
+  if (dark) document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem('math1-theme', dark ? 'dark' : 'light'); } catch (e) {}
+  const btn = document.getElementById('theme-btn');
+  btn.textContent = dark ? '\u2600 Hell' : '\u263e Dunkel';
+  btn.setAttribute('aria-label', dark ? 'Helles Design' : 'Dunkles Design');
+  readPalette();
+  update();
+}
+document.getElementById('theme-btn').addEventListener('click', () =>
+  setTheme(document.documentElement.dataset.theme !== 'dark'));
 
 // ── Shared axis style ────────────────────────────────────────────
-const AX = {
-  color:          C.text,
-  gridcolor:      C.grid,
-  zerolinecolor:  C.zero,
-  zeroline:       true,
-  linecolor:      '#21262d',
-  tickfont:       { size: 10 },
-  title:          { font: { size: 11, color: C.text } },
-};
+function AX() {
+  return {
+    color:          C.text,
+    gridcolor:      C.grid,
+    zerolinecolor:  C.zero,
+    zeroline:       true,
+    linecolor:      C.axline,
+    tickfont:       { size: 10 },
+    title:          { font: { size: 11, color: C.text } },
+  };
+}
 
 // Base Plotly layout (dark theme)
 function baseLayout(title) {
   return {
-    title:        { text: title, font: { color: '#8b949e', size: 11.5 }, x: 0.03, xanchor: 'left' },
+    title:        { text: title, font: { color: C.text, size: 11.5 }, x: 0.03, xanchor: 'left' },
     paper_bgcolor: C.bg,
     plot_bgcolor:  C.plotBg,
     font:         { color: C.text, size: 10.5 },
     margin:       { t: 34, r: 14, b: 44, l: 54 },
-    legend:       { bgcolor: 'rgba(0,0,0,0)', bordercolor: 'rgba(255,255,255,0.07)',
-                    borderwidth: 1, font: { size: 10, color: '#8b949e' } },
+    legend:       { bgcolor: 'rgba(0,0,0,0)', bordercolor: C.legendBorder,
+                    borderwidth: 1, font: { size: 10, color: C.text } },
   };
 }
 
@@ -550,19 +501,19 @@ function buildPlot1(pair, N) {
 
     // ── Stem lines (semi-transparent, no legend) ──
     { type:'scatter', mode:'lines', x:sfx, y:sfy, showlegend:false, hoverinfo:'skip',
-      line:{ color:'rgba(88,166,255,0.30)', width:1 } },
+      line:{ color:rgba(C.f, 0.30), width:1 } },
     { type:'scatter', mode:'lines', x:sgx, y:sgy, showlegend:false, hoverinfo:'skip',
-      line:{ color:'rgba(247,129,102,0.30)', width:1 } },
+      line:{ color:rgba(C.g, 0.30), width:1 } },
 
     // ── Sample dots ──
     { type:'scatter', mode:'markers', x:xs, y:fv,
       name:`f-Werte (N=${N})`,
       marker:{ color:C.f, size:mSize, symbol:'circle',
-               line:{ color:'rgba(255,255,255,0.25)', width:mLine } } },
+               line:{ color:C.dotEdge, width:mLine } } },
     { type:'scatter', mode:'markers', x:xs, y:gv,
       name:`g-Werte (N=${N})`,
       marker:{ color:C.g, size:mSize, symbol:'circle',
-               line:{ color:'rgba(255,255,255,0.25)', width:mLine } } },
+               line:{ color:C.dotEdge, width:mLine } } },
   ];
 }
 
@@ -628,7 +579,7 @@ function updateReadout(N, dx, rawSum, weightedSum, exact, useWeight) {
   // Sum label: show which formula is active
   document.getElementById('r-sum-label').innerHTML = useWeight
     ? 'Σ f(x<sub>i</sub>)g(x<sub>i</sub>)·Δx'
-    : 'Σ f(x<sub>i</sub>)g(x<sub>i</sub>)  <span style="color:#f85149">(kein Δx)</span>';
+    : `Σ f(x<sub>i</sub>)g(x<sub>i</sub>)  <span style="color:${P.neg}">(kein Δx)</span>`;
 
   // Math formula box
   const mb = document.getElementById('math-box');
@@ -641,13 +592,13 @@ function updateReadout(N, dx, rawSum, weightedSum, exact, useWeight) {
     mb.innerHTML =
       `<span class="red">Σ f(x<sub>i</sub>)g(x<sub>i</sub>)</span>` +
       `&ensp;≈&ensp;N · ⟨f, g⟩/(b−a)` +
-      `<br><span style="font-size:10.5px;color:#484f58">wächst mit N — konvergiert nicht</span>`;
+      `<br><span style="font-size:10.5px;color:${P.muted}">wächst mit N — konvergiert nicht</span>`;
   }
 
   // Toggle text & colour
   const tt = document.getElementById('toggle-text');
   tt.textContent = useWeight ? 'Mit Δx → Summe konvergiert' : 'Ohne Δx → Summe divergiert';
-  tt.style.color = useWeight ? '#3fb950' : '#f85149';
+  tt.style.color = useWeight ? P.pos : P.neg;
 
   // Warning banner
   document.getElementById('warning').style.display = useWeight ? 'none' : 'block';
@@ -664,16 +615,16 @@ function renderPlots(pair, N) {
 
   const layout1 = {
     ...baseLayout(`f(x) und g(x) mit N = ${N} Stützpunkten  (Mittelpunktregel)`),
-    xaxis: { ...AX, range: xRange, title: { text: 'x', standoff: 6, font:{size:11,color:C.text} } },
-    yaxis: { ...AX },
+    xaxis: { ...AX(), range: xRange, title: { text: 'x', standoff: 6, font:{size:11,color:C.text} } },
+    yaxis: { ...AX() },
   };
 
   const layout2 = {
     ...baseLayout(`f(x)·g(x): Fläche = ∫f·g dx,  Balken = Riemann-Summe`),
     barmode: 'overlay',
     bargap: 0,
-    xaxis: { ...AX, range: xRange, title: { text: 'x', standoff: 6, font:{size:11,color:C.text} } },
-    yaxis: { ...AX },
+    xaxis: { ...AX(), range: xRange, title: { text: 'x', standoff: 6, font:{size:11,color:C.text} } },
+    yaxis: { ...AX() },
   };
 
   const cfg = { responsive: true, displayModeBar: false };
@@ -712,6 +663,14 @@ function update() {
 
 // ── Initialise ───────────────────────────────────────────────────
 window.addEventListener('load', function () {
+  readPalette();
+  // Sync theme button label with the (pre-paint-applied) saved theme
+  if (document.documentElement.dataset.theme === 'dark') {
+    const btn = document.getElementById('theme-btn');
+    btn.textContent = '\u2600 Hell';
+    btn.setAttribute('aria-label', 'Helles Design');
+  }
+
   document.getElementById('pair-select').addEventListener('change', update);
   document.getElementById('n-slider').addEventListener('input', update);
   document.getElementById('weight-toggle').addEventListener('change', update);
