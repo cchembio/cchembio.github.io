@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rotationsk&ouml;rper — Scheiben- &amp; Schalen-Methode</title>
+<script>
+  // Apply the saved theme before first paint (light is the default)
+  try { if (localStorage.getItem('math1-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/math1.css">
+<style>
+:root {
+  --c-solid:      #4e79a7;   /* body of the solid of revolution        */
+  --c-solid-edge: #2b4d75;   /* shaded side of the body (Lambert dark) */
+  --c-curve:      #c2185b;   /* the generating curve f                 */
+  --c-disk:       #d97706;   /* cross-section disk / shell band        */
+  --c-axis:       #4a535d;   /* rotation axis                          */
+  --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+:root[data-theme="dark"] {
+  --c-solid:      #5b9bd5;
+  --c-solid-edge: #22415f;
+  --c-curve:      #ff6fb5;
+  --c-disk:       #ffa94d;
+  --c-axis:       #8b949e;
+}
+
+#left { width: 400px; min-width: 340px; gap: 8px; padding: 12px 16px; }
+h1 { font-size: 18px; }
+h1 .formula { display: block; margin-top: 3px; font-size: 14.5px; font-weight: 600; }
+.intro { font-size: 13px; line-height: 1.45; }
+.card { padding: 10px 12px; }
+.card-label { margin-bottom: 6px; font-size: 12px; }
+.note { font-size: 12.5px; margin-top: 6px; line-height: 1.45; }
+.ctl-row { margin-top: 8px; }
+.mode-row { margin-top: 8px; }
+.mode-btn { min-height: 38px; font-size: 13.5px; }
+.r-row { padding: 4px 0; }
+.r-key { font-size: 13.5px; }
+.r-val { font-size: 14px; }
+.v-big { font-size: 27px; }
+.v-formula { font-size: 12px; }
+.callout { font-size: 13px; line-height: 1.5; padding: 9px 11px; }
+.note code {
+  font-family: var(--mono); font-size: 12px;
+  background: var(--panel); border: 1px solid var(--border-2);
+  border-radius: 3px; padding: 0 4px;
+}
+
+.fn-row { display: flex; gap: 6px; align-items: center; }
+.fn-row input[type=text] {
+  flex: 1; min-width: 0; height: 38px; padding: 0 10px;
+  font-family: var(--mono); font-size: 14.5px;
+  background: var(--card); color: var(--text);
+  border: 1.5px solid var(--border); border-radius: 6px;
+}
+.fn-row input[type=text]:focus { border-color: var(--accent); outline: none; }
+.fn-apply {
+  flex-shrink: 0; min-height: 38px; width: auto;
+  padding: 6px 14px; font-size: 14px;
+}
+.fn-error { font-size: 13px; color: #c0392b; line-height: 1.45; margin-top: 7px; }
+:root[data-theme="dark"] .fn-error { color: #ff8f8f; }
+
+.preset-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 9px; }
+.preset-grid .mode-btn { line-height: 1.3; padding: 7px 2px; font-size: 13px; min-height: 38px; }
+
+.v-big-row { display: flex; align-items: baseline; gap: 9px; }
+.v-big-key { font-size: 17px; font-weight: 700; color: var(--muted); }
+.v-big {
+  font-family: var(--mono); font-size: 30px; font-weight: 700;
+  color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1.1;
+}
+.v-formula { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.v-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+.status { margin-top: 9px; font-size: 13.5px; line-height: 1.45; }
+.status.ok { color: #1e7e34; }
+.status.warn { color: #a66a00; }
+:root[data-theme="dark"] .status.ok { color: #4cc38a; }
+:root[data-theme="dark"] .status.warn { color: #f2c14e; }
+
+#right { padding: 14px 18px 12px; gap: 10px; }
+#wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+#main-card { flex: 1.5 1 0; min-height: 240px; display: flex; flex-direction: column; }
+#inset-card { flex: 1 1 0; min-height: 170px; display: flex; flex-direction: column; }
+.plot-body { flex: 1; min-height: 0; position: relative; }
+.plot-body canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  display: block; touch-action: none; cursor: grab;
+}
+.plot-body canvas:active { cursor: grabbing; }
+.plot-body svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; }
+.plot-cap { margin-top: 5px; font-size: 13px; color: var(--muted); text-align: center; line-height: 1.45; }
+.legend { display: flex; justify-content: flex-end; gap: 16px; font-size: 12.5px; color: var(--muted); margin-top: 5px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 18px; height: 3.5px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+
+.card-label-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.card-label-row .card-label { flex: 1; margin-bottom: 0; }
+.icon-btn {
+  width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--border);
+  background: transparent; color: var(--muted); font-size: 14px; font-weight: 700;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s ease; padding: 0; line-height: 1;
+}
+.icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+.icon-btn:active { transform: scale(0.95); }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+@media (max-width: 820px) {
+  body { flex-direction: column; height: auto; overflow: auto; }
+  #left { width: 100%; min-width: 0; height: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--border); }
+  #right { height: 640px; overflow: visible; }
+}
+</style>
+</head>
+<body>
+
+<!-- Screen reader announcements -->
+<div id="a11y-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+<!-- ═══════════════════ LEFT PANEL ═══════════════════ -->
+<div id="left">
+
+  <div class="topbar">
+    <a href="../teaching.html" id="back-link">&#8592; Teaching</a>
+    <button class="theme-btn" id="theme-btn" aria-label="Dunkles Design">&#9790; Dunkel</button>
+  </div>
+
+  <h1>Rotationsk&ouml;rper
+    <span class="formula" id="h1-formula">V = &pi; &int;<sub>a</sub><sup>b</sup> f(x)&sup2; dx</span>
+  </h1>
+
+  <p class="intro">
+    Rotiert man die Fl&auml;che unter <b>f</b> auf [a, b] um die x- oder
+    y-Achse, entsteht ein Rotationsk&ouml;rper. <b>&#9654; Abrollen</b> faltet
+    ihn von a nach b auf &mdash; das Volumen w&auml;chst live mit, die
+    <b>Scheibe</b> bzw. <b>Schale</b> bei x&#8320; f&auml;hrt an der Front.
+  </p>
+
+  <div class="card">
+    <span class="card-label">Funktion</span>
+    <div class="fn-row">
+      <input type="text" id="fn-input" value="sin(x)" spellcheck="false"
+             autocomplete="off" aria-label="Funktion f(x) als Text eingeben">
+      <button class="btn fn-apply" id="fn-apply">&#222;bernehmen</button>
+    </div>
+    <p class="fn-error" id="fn-error" hidden></p>
+    <div class="preset-grid" id="presets">
+      <button class="mode-btn" data-preset="sin" aria-pressed="true">sin x</button>
+      <button class="mode-btn" data-preset="par" aria-pressed="false">Parabel</button>
+      <button class="mode-btn" data-preset="sqrt" aria-pressed="false">Wurzel</button>
+      <button class="mode-btn" data-preset="gauss" aria-pressed="false">Gau&szlig;</button>
+      <button class="mode-btn" data-preset="lorentz" aria-pressed="false">Lorentz</button>
+    </div>
+    <p class="note">Eigene Eingabe: implizite Multiplikation verstanden
+      (<code>2x</code>, <code>3sin(x)</code>, <code>(x+1)(x-1)</code>,
+      <code>2pi</code>), Funktionen <code>sin cos tan sqrt abs exp ln log</code>,
+      Konstanten <code>pi</code>, <code>e</code>.</p>
+  </div>
+
+  <div class="card">
+    <span class="card-label">Intervall &amp; Achse</span>
+    <div class="ctl-row" style="margin-top:0">
+      <label class="ctl-lbl" for="a-sl">a</label>
+      <span class="ctl-val" id="a-val">0,00</span>
+    </div>
+    <input type="range" id="a-sl" min="-3" max="6" step="0.01" value="0" aria-label="Intervallanfang a">
+    <div class="ctl-row">
+      <label class="ctl-lbl" for="b-sl">b</label>
+      <span class="ctl-val" id="b-val">3,14</span>
+    </div>
+    <input type="range" id="b-sl" min="-3" max="6" step="0.01" value="3.14" aria-label="Intervallende b">
+    <p class="note" id="interval-out">Intervall [0,00 &ndash; 3,14]</p>
+
+    <div class="mode-row">
+      <span class="mode-lbl">Achse</span>
+      <div class="mode-btns">
+        <button class="mode-btn" id="mode-x" aria-pressed="true">x-Achse</button>
+        <button class="mode-btn" id="mode-y" aria-pressed="false">y-Achse</button>
+      </div>
+    </div>
+    <p class="note" id="mode-note">Scheiben-Methode: V = &pi; &int; f(x)&sup2; dx &mdash; Scheibe am Punkt x&#8320; mit Radius |f(x&#8320;)|.</p>
+
+    <div class="ctl-row">
+      <label class="ctl-lbl" for="x0-sl">Position x&#8320;</label>
+      <span class="ctl-val" id="x0-val">3,14</span>
+    </div>
+    <input type="range" id="x0-sl" min="0" max="3.14" step="0.001" value="3.14" aria-label="Position x₀ für die Scheibe bzw. Schale">
+    <button class="btn" id="play-btn" aria-pressed="false">&#9654; Abrollen</button>
+  </div>
+
+  <div class="card">
+    <span class="card-label">Werte</span>
+    <div class="v-big-row">
+      <span class="v-big-key">V</span>
+      <span class="v-big" id="val-V">&mdash;</span>
+    </div>
+    <p class="v-formula" id="val-V-formula">Scheiben: V = &pi; &int; f(x)&sup2; dx</p>
+    <p class="v-sub" id="val-V-sub">auf [0,00 &ndash; 3,14]</p>
+    <div class="r-row"><span class="r-key">Fl&auml;che A = &int; f dx</span><span class="r-val" id="val-A">&mdash;</span></div>
+    <div class="r-row"><span class="r-key">Oberfl&auml;che = 2&pi; &int; |f|&radic;(1+f&#8242;&sup2;) dx</span><span class="r-val" id="val-S">&mdash;</span></div>
+    <div class="r-row"><span class="r-key">Schwerpunkt x&#772;</span><span class="r-val" id="val-xbar">&mdash;</span></div>
+    <div class="r-row" id="row-pappus" style="display:none"><span class="r-key">Pappus: 2&pi;&middot;x&#772;&middot;A</span><span class="r-val" id="val-pappus">&mdash;</span></div>
+    <div class="r-row"><span class="r-key">max |f|</span><span class="r-val" id="val-maxf">&mdash;</span></div>
+    <p class="status ok" id="fn-status">f &ge; 0 auf [a, b] &#10003;</p>
+  </div>
+
+  <div class="callout">
+    <em>Ziehen</em> im 3-D-Bild rotiert den K&ouml;rper, <em>Mausrad</em> zoomt,
+    <em>&#10227;</em> setzt die Ansicht zur&uuml;ck. <em>&#9654; Abrollen</em>
+    faltet den K&ouml;rper von a nach b auf &mdash; das Volumen w&auml;chst live
+    mit, die Scheibe/Schale f&auml;hrt an der Front. Die 2-D-Ansicht unten zeigt
+    die klassische Scheiben-/Schalen-Abbildung.
+  </div>
+
+</div>
+
+<!-- ═══════════════════ RIGHT PANEL ═══════════════════ -->
+<div id="right">
+  <div id="wrap">
+
+    <div class="card" id="main-card">
+      <div class="card-label-row">
+        <span class="card-label">Rotationsk&ouml;rper (3-D)</span>
+        <button class="icon-btn" id="reset-view" title="Ansicht zur&uuml;cksetzen" aria-label="Ansicht zur&uuml;cksetzen">&#10227;</button>
+      </div>
+      <div class="plot-body" id="plot3d" role="img" aria-label="3-D-Darstellung des Rotationsk&ouml;rpers: Drehachse, erzeugende Kurve und Scheibe oder Schale an der Position x₀"></div>
+      <div class="legend">
+        <span><i style="background:var(--c-solid)"></i>Rotationsk&ouml;rper</span>
+        <span><i style="background:var(--c-curve)"></i>erzeugende Kurve f</span>
+        <span><i style="background:var(--c-disk)"></i>Scheibe / Schale bei x&#8320;</span>
+      </div>
+    </div>
+
+    <div class="card" id="inset-card">
+      <span class="card-label">2-D: Fl&auml;che unter f</span>
+      <div class="plot-body" id="plot2d" role="img" aria-label="2-D-Diagramm: Funktion f, schattierte Fl&auml;che auf [a, b] sowie Scheibe oder Schale an der Position x₀"></div>
+      <div class="plot-cap" id="inset-cap">&mdash;</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const TAU = 2 * Math.PI;
+
+/*═══════════════════════════════════════════════════════════════════════
+   Section 1: PARSER — hand-written recursive descent, no eval/Function
+   (pure: no DOM access; unit-tested in node)
+   ════════════════════════════════════════════════════════════════════*/
+/*== PURE:PARSER-START ==*/
+const FUNCS = {
+  sin: Math.sin, cos: Math.cos, tan: Math.tan,
+  sqrt: Math.sqrt, abs: Math.abs, exp: Math.exp,
+  ln: Math.log, log: Math.log10
+};
+class FnError extends Error {}
+
+function tokenize(src) {
+  const toks = [];
+  let i = 0;
+  const isDigit = c => c >= '0' && c <= '9';
+  const isAlpha = c => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c === '_' || c === '\u03c0';
+  while (i < src.length) {
+    const c = src[i];
+    if (c === ' ' || c === '\t' || c === '\n' || c === '\r') { i++; continue; }
+    if (c === '\u2212') { toks.push({ t: '-' }); i++; continue; }   // unicode minus
+    if (c === '\u00b7' || c === '\u00d7') { toks.push({ t: '*' }); i++; continue; }
+    if (isDigit(c) || (c === '.' && isDigit(src[i + 1] || ''))) {
+      // number, also German decimal comma: "2,5" → 2.5
+      let s = '', j = i, hasDot = false;
+      if (src[j] === '.') { s = '.'; hasDot = true; j++; }
+      while (j < src.length) {
+        const cj = src[j];
+        if (isDigit(cj)) { s += cj; j++; }
+        else if ((cj === '.' || cj === ',') && !hasDot && isDigit(src[j + 1] || '')) { s += '.'; hasDot = true; j++; }
+        else break;
+      }
+      toks.push({ t: 'num', v: parseFloat(s) });
+      i = j; continue;
+    }
+    if (isAlpha(c)) {
+      let j = i;
+      while (j < src.length && isAlpha(src[j])) j++;
+      toks.push({ t: 'id', v: src.slice(i, j).toLowerCase() });
+      i = j; continue;
+    }
+    if ('+-*/^()'.indexOf(c) >= 0) { toks.push({ t: c }); i++; continue; }
+    if (c === ',') throw new FnError('Unerwartetes Zeichen: „,"');
+    throw new FnError('Unerwartetes Zeichen: „' + c + '“');
+  }
+  return toks;
+}
+
+// grammar:
+//   expr  := term (('+'|'-') term)*
+//   term  := unary (('*'|'/') unary | <factor>)*      (<factor> = implicit mult)
+//   unary := ('-'|'+')? power
+//   power := atom ('^' unary)?                          (right-assoc)
+//   atom  := num | id | id '(' expr ')' | '(' expr ')'
+function parseExpr(src) {
+  if (typeof src !== 'string') throw new FnError('Leere Eingabe');
+  const toks = tokenize(src);
+  if (toks.length === 0) throw new FnError('Leere Eingabe');
+  let pos = 0;
+  const peek = () => toks[pos];
+  const next = () => toks[pos++];
+
+  function expr() {
+    let left = term();
+    for (;;) {
+      const p = peek();
+      if (p && (p.t === '+' || p.t === '-')) {
+        const op = next().t, r = term(), l = left;
+        left = op === '+' ? x => l(x) + r(x) : x => l(x) - r(x);
+      } else break;
+    }
+    return left;
+  }
+  function isFactorStart(p) { return !!p && (p.t === 'num' || p.t === 'id' || p.t === '('); }
+  function term() {
+    let left = unary();
+    for (;;) {
+      const p = peek();
+      if (p && (p.t === '*' || p.t === '/')) {
+        const op = next().t, r = unary(), l = left;
+        left = op === '*' ? x => l(x) * r(x) : x => l(x) / r(x);
+      } else if (isFactorStart(p)) {                    // 2x, 3sin(x), (x+1)(x-1), 2pi …
+        const r = unary(), l = left;
+        left = x => l(x) * r(x);
+      } else break;
+    }
+    return left;
+  }
+  function unary() {
+    const p = peek();
+    if (p && (p.t === '-' || p.t === '+')) {
+      const op = next().t, r = unary();
+      return op === '-' ? x => -r(x) : r;
+    }
+    return power();
+  }
+  function power() {
+    const base = atom();
+    const p = peek();
+    if (p && p.t === '^') {
+      next();
+      const ex = unary();                                  // 2^-3, 2^3^2 (right)
+      return x => Math.pow(base(x), ex(x));
+    }
+    return base;
+  }
+  function atom() {
+    const p = next();
+    if (!p) throw new FnError('Unerwartetes Ende der Eingabe');
+    if (p.t === 'num') { const v = p.v; return () => v; }
+    if (p.t === '(') {
+      const e = expr();
+      const c = next();
+      if (!c || c.t !== ')') throw new FnError('Klammer nicht geschlossen');
+      return e;
+    }
+    if (p.t === 'id') {
+      const name = p.v, q = peek();
+      if (FUNCS[name]) {
+        if (!(q && q.t === '('))
+          throw new FnError('Funktion ' + name + ' erwartet Klammern, z. B. ' + name + '(...)');
+        next();                                            // consume '('
+        const e = expr();
+        const c = next();
+        if (!c || c.t !== ')') throw new FnError('Klammer nicht geschlossen');
+        return x => FUNCS[name](e(x));
+      }
+      if (name === 'x') return x => x;                    // x(…) = implizite Multiplikation
+      if (name === 'pi') { const v = Math.PI; return () => v; }
+      if (name === 'e') { const v = Math.E; return () => v; }
+      if (q && q.t === '(') throw new FnError('Unbekannte Funktion: ' + name);
+      throw new FnError('Unbekannte Variable oder Konstante: ' + name);
+    }
+    throw new FnError('Unerwartetes Zeichen: „' + p.t + '“');
+  }
+
+  const f = expr();
+  if (pos < toks.length) {
+    const p = toks[pos];
+    throw new FnError('Unerwartetes Zeichen: „' + (p.t === 'num' ? p.v : p.t) + '“');
+  }
+  return f;
+}
+/*== PURE:PARSER-END ==*/
+
+/*═══════════════════════════════════════════════════════════════════════
+   Section 2: NUMERICS — Simpson n=200 (pure: no DOM access)
+   ════════════════════════════════════════════════════════════════════*/
+/*== PURE:NUMERICS-START ==*/
+function simpson(f, a, b, n) {
+  if (n % 2) n++;
+  const h = (b - a) / n;
+  let s = f(a) + f(b);
+  for (let i = 1; i < n; i++) s += f(a + i * h) * (i % 2 ? 4 : 2);
+  return s * h / 3;
+}
+// All integrals over [a, xs]; 'y'-mode shell volume uses x·|f|.
+// Returns { V, A, S, xbar, pappus, maxf, neg, defBad }
+function computeNums(f, a, b, xs, mode) {
+  const n = 200, h = (b - a) / n;
+  let defBad = false, neg = false, maxf = 0;
+  const val = new Array(n + 1);
+  for (let i = 0; i <= n; i++) {
+    let y = f(a + i * h);
+    if (!isFinite(y)) { defBad = true; y = 0; }
+    val[i] = y;
+    if (y < -1e-9) neg = true;
+    if (Math.abs(y) > maxf) maxf = y > 0 ? y : -y;
+  }
+  // Simpson on the index grid over [a, b]
+  const simpIdx = g => {
+    let s = g(0) + g(n);
+    for (let i = 1; i < n; i++) s += g(i) * (i % 2 ? 4 : 2);
+    return s * h / 3;
+  };
+  // f′: central difference, one-sided at the ends (avoids NaN for e.g. √x at 0)
+  const gS = i => {
+    let d;
+    if (i === 0) d = (val[1] - val[0]) / h;
+    else if (i === n) d = (val[n] - val[n - 1]) / h;
+    else d = (val[i + 1] - val[i - 1]) / (2 * h);
+    return Math.abs(val[i]) * Math.sqrt(1 + d * d);
+  };
+  // V over [a, xs]: x-mode π∫f², y-mode 2π∫x·|f| (shell height |f|)
+  const V = (mode === 'x' ? Math.PI : 2 * Math.PI) *
+            simpson(x => mode === 'x' ? f(x) * f(x) : x * Math.abs(f(x)), a, xs, n);
+  const A = simpIdx(i => val[i]);
+  const Ax = simpIdx(i => (a + i * h) * val[i]);
+  const Sraw = simpIdx(gS);
+  const xbar = Math.abs(A) > 1e-12 ? Ax / A : NaN;
+  return {
+    V, A, S: 2 * Math.PI * Sraw, xbar,
+    pappus: 2 * Math.PI * xbar * A,
+    maxf, neg, defBad
+  };
+}
+/*== PURE:NUMERICS-END ==*/
+
+/*═══════════════════════════════════════════════════════════════════════
+   Section 3: STATE, THEME, FORMAT
+   ════════════════════════════════════════════════════════════════════*/
+const PRESETS = {
+  sin:     { text: 'sin(x)',      a: 0,    b: Math.PI },
+  par:     { text: 'x^2/4',       a: 0,    b: 4 },
+  sqrt:    { text: 'sqrt(x)',     a: 0,    b: 4 },
+  gauss:   { text: 'exp(-x^2)',   a: -2,   b: 2 },
+  lorentz: { text: '1/(1+x^2)',   a: 0,    b: 4 }
+};
+
+const st = {
+  mode: 'x', a: 0, b: Math.PI, x0: Math.PI,
+  f: parseExpr('sin(x)'), fnText: 'sin(x)',
+  playing: false, lastV: NaN
+};
+
+// theme palette, read from the --c-* tokens (both themes)
+let P = {};
+function readPalette() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ['solid', 'solid-edge', 'curve', 'disk', 'grid', 'axis', 'label'])
+    P[k.replace('-', '')] = cs.getPropertyValue('--c-' + k).trim();
+  P.muted = cs.getPropertyValue('--muted').trim();
+  P.card = cs.getPropertyValue('--card').trim();
+}
+function syncThemeBtn() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  $('theme-btn').textContent = dark ? '\u2600 Hell' : '\u263e Dunkel';
+  $('theme-btn').setAttribute('aria-label', dark ? 'Helles Design' : 'Dunkles Design');
+}
+function setTheme(dark) {
+  if (dark) document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem('math1-theme', dark ? 'dark' : 'light'); } catch (e) {}
+  syncThemeBtn();
+  readPalette();
+  renderAll();
+}
+$('theme-btn').addEventListener('click', () =>
+  setTheme(document.documentElement.dataset.theme !== 'dark'));
+
+// German number formatting
+const SUPC = ['\u2070', '\u00b9', '\u00b2', '\u00b3', '\u2074', '\u2075', '\u0076', '\u2077', '\u2078', '\u2079'];
+function fmtNum(v) {
+  if (!isFinite(v)) return '\u2014';
+  const a = Math.abs(v);
+  if (a >= 1000 || (a > 0 && a < 0.001)) {
+    const parts = v.toExponential(2).split('e');
+    const e = parseInt(parts[1], 10);
+    const sign = e < 0 ? '\u207b' : '';
+    const supStr = String(Math.abs(e)).split('').map(d => SUPC[d]).join('');
+    return parts[0].replace('.', ',') + ' \u00d7 10' + sign + supStr;
+  }
+  return v.toFixed(3).replace('.', ',');
+}
+const fmt2 = v => isFinite(v) ? v.toFixed(2).replace('.', ',') : '\u2014';
+const fmt4 = v => isFinite(v) ? v.toFixed(4).replace('.', ',') : '\u2014';
+function announce(message) {
+  const el = $('a11y-announcer');
+  el.textContent = '';
+  setTimeout(() => { el.textContent = message; }, 100);
+}
+
+/*═══════════════════════════════════════════════════════════════════════
+   Section 4: 3-D RENDERER (canvas, painter's algorithm, no library)
+   x-mode world point: (x, r·cosθ, r·sinθ)   — axis = X
+   y-mode world point: (x·cosθ, x·sinθ, r)   — axis = Z (vertical)
+   ════════════════════════════════════════════════════════════════════*/
+const FOC = 1.15, NX = 48, NT = 28;
+const camDef = { x: { az: 0.55, el: 0.30 }, y: { az: 0.55, el: 0.42 } };
+let cam = { az: camDef.x.az, el: camDef.x.el, zoom: 1 };
+
+const canvas = document.createElement('canvas');
+$('plot3d').appendChild(canvas);
+const ctx = canvas.getContext('2d');
+
+function ringRadius(x) {
+  const y = st.f(x);
+  return isFinite(y) ? (y > 0 ? y : -y) : NaN;
+}
+function sampleMaxf() {
+  let m = 0;
+  for (let i = 0; i <= 60; i++) {
+    const y = st.f(st.a + (st.b - st.a) * i / 60);
+    if (isFinite(y)) { const ay = y > 0 ? y : -y; if (ay > m) m = ay; }
+  }
+  return m;
+}
+function hexRgb(h) {
+  if (!h || h[0] !== '#') return [120, 140, 170];
+  h = h.slice(1);
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  const n = parseInt(h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+const lerp = (u, v, t) => u + (v - u) * t;
+
+// camera: orbit (azimuth az, elevation el) around target at distance d
+function camBasis(eye, tgt) {
+  let fx = tgt[0] - eye[0], fy = tgt[1] - eye[1], fz = tgt[2] - eye[2];
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  fx /= fl; fy /= fl; fz /= fl;
+  let ux = 0, uy = 0, uz = 1;
+  if (Math.abs(fz) > 0.92) { ux = 0; uy = 1; uz = 0; }
+  let rx = fy * uz - fz * uy, ry = fz * ux - fx * uz, rz = fx * uy - fy * ux;
+  const rl = Math.hypot(rx, ry, rz) || 1;
+  rx /= rl; ry /= rl; rz /= rl;
+  const uu = [ry * fz - rz * fy, rz * fx - rx * fz, rx * fy - ry * fx];
+  return { eye, f: [fx, fy, fz], r: [rx, ry, rz], u: uu };
+}
+function toView(b, p) {
+  const dx = p[0] - b.eye[0], dy = p[1] - b.eye[1], dz = p[2] - b.eye[2];
+  return [dx * b.r[0] + dy * b.r[1] + dz * b.r[2],
+          dx * b.u[0] + dy * b.u[1] + dz * b.u[2],
+          dx * b.f[0] + dy * b.f[1] + dz * b.f[2]];
+}
+const toScreen = (W, H, S, v) => [W / 2 + v[0] / v[2] * FOC * S, H / 2 - v[1] / v[2] * FOC * S];
+
+// body geometry → list of faces (world-space polygons) + ring data
+function buildBody(xs) {   // xs = sweep front (b when complete)
+  const faces = [], rings = [];
+  const mode = st.mode;
+  for (let i = 0; i < NX; i++) {
+    const x = st.a + (xs - st.a) * i / (NX - 1);
+    const r = ringRadius(x);
+    const ring = [];
+    for (let j = 0; j < NT; j++) {
+      const th = j / NT * TAU;
+      ring.push(mode === 'x' ? [x, r * Math.cos(th), r * Math.sin(th)]
+                             : [x * Math.cos(th), x * Math.sin(th), r]);
+    }
+    rings.push({ x, r, ring });
+  }
+  const quad = (A, B, C, D) => {
+    for (const p of [A, B, C, D]) if (p.some(q => !isFinite(q))) return;
+    const c = [(A[0]+B[0]+C[0]+D[0])/4, (A[1]+B[1]+C[1]+D[1])/4, (A[2]+B[2]+C[2]+D[2])/4];
+    faces.push({ pts: [A, B, C, D], c });
+  };
+  const tri = (A, B, C) => {
+    for (const p of [A, B, C]) if (p.some(q => !isFinite(q))) return;
+    const c = [(A[0]+B[0]+C[0])/3, (A[1]+B[1]+C[1])/3, (A[2]+B[2]+C[2])/3];
+    faces.push({ pts: [A, B, C], c });
+  };
+  if (mode === 'x') {
+    for (let i = 0; i < NX - 1; i++)
+      for (let j = 0; j < NT; j++)
+        quad(rings[i].ring[j], rings[i].ring[(j+1)%NT], rings[i+1].ring[(j+1)%NT], rings[i+1].ring[j]);
+    // end caps (skip when the radius is ~0, e.g. sin at 0 and π)
+    for (const i of [0, NX - 1]) {
+      const rg = rings[i];
+      if (rg.r > 1e-4) {
+        const ctr = [rg.x, 0, 0];
+        for (let j = 0; j < NT; j++) tri(ctr, rg.ring[(j+1)%NT], rg.ring[j]);
+      }
+    }
+  } else {
+    // top surface (the rotated generating curve)
+    for (let i = 0; i < NX - 1; i++)
+      for (let j = 0; j < NT; j++)
+        quad(rings[i].ring[j], rings[i].ring[(j+1)%NT], rings[i+1].ring[(j+1)%NT], rings[i+1].ring[j]);
+    const ra = rings[0], rb = rings[NX - 1];
+    // bottom: disk if a ≤ 0, else annulus a … xs
+    if (st.a <= 0.001) {
+      const ctr = [0, 0, 0];
+      for (let j = 0; j < NT; j++) tri(ctr, rb.ring[(j+1)%NT], rb.ring[j]);
+    } else if (ra.r > 1e-4) {
+      for (let j = 0; j < NT; j++)
+        quad([st.a*Math.cos(j/NT*TAU), st.a*Math.sin(j/NT*TAU), 0],
+             [st.a*Math.cos((j+1)/NT*TAU), st.a*Math.sin((j+1)/NT*TAU), 0],
+             [xs*Math.cos((j+1)/NT*TAU), xs*Math.sin((j+1)/NT*TAU), 0],
+             [xs*Math.cos(j/NT*TAU), xs*Math.sin(j/NT*TAU), 0]);
+    }
+    // vertical walls: outer at the sweep front xs, inner at a (if a > 0)
+    const wall = (x0, z0) => {
+      if (!(z0 > 1e-4)) return;
+      for (let j = 0; j < NT; j++) {
+        const t1 = j / NT * TAU, t2 = (j + 1) / NT * TAU;
+        quad([x0*Math.cos(t1), x0*Math.sin(t1), 0], [x0*Math.cos(t2), x0*Math.sin(t2), 0],
+             [x0*Math.cos(t2), x0*Math.sin(t2), z0], [x0*Math.cos(t1), x0*Math.sin(t1), z0]);
+      }
+    };
+    wall(xs, rb.r);
+    if (st.a > 0.001) wall(st.a, ra.r);
+  }
+  return { faces, rings };
+}
+
+function sizeCanvas() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(60, r.width), h = Math.max(60, r.height);
+  const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+  if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { w, h };
+}
+
+function draw3D() {
+  const { w: W, h: H } = sizeCanvas();
+  ctx.clearRect(0, 0, W, H);
+  const S = Math.min(W, H) / 2;
+  const maxf = sampleMaxf();
+  // fit the body into view
+  let fitR, target, fill;
+  if (st.mode === 'x') {
+    const L = st.b - st.a;
+    fitR = 0.62 * Math.hypot(L, 2 * Math.max(maxf, 0.25)) + 0.3;
+    target = [(st.a + st.b) / 2, 0, 0];
+    fill = 1.3;
+  } else {
+    const Hh = Math.max(Math.abs(st.a), Math.abs(st.b), 0.25);
+    const Z = Math.max(maxf, 0.25);
+    fitR = 0.62 * Math.hypot(Hh, Z) + 0.3;
+    target = [0, 0, Z / 2];
+    fill = 1.75;
+  }
+  const d = fill * fitR * cam.zoom;
+  const ce = Math.cos(cam.el), se = Math.sin(cam.el);
+  const eye = [target[0] + d * ce * Math.sin(cam.az),
+               target[1] - d * ce * Math.cos(cam.az),
+               target[2] + d * se];
+  const b = camBasis(eye, target);
+  const proj = p => toScreen(W, H, S, toView(b, p));
+
+  const solidRGB = hexRgb(P.solid), edgeRGB = hexRgb(P.solidedge);
+  // fixed light direction, flat Lambert, two-sided (flip normal to face camera)
+  let Lx = -0.45, Ly = -0.35, Lz = 0.82;
+  const ll = Math.hypot(Lx, Ly, Lz); Lx /= ll; Ly /= ll; Lz /= ll;
+  const bodyColor = pts => {
+    // normal from centroid-relative edges (robust for degenerate ring edges)
+    const c = [0, 0, 0];
+    for (const p of pts) { c[0] += p[0] / pts.length; c[1] += p[1] / pts.length; c[2] += p[2] / pts.length; }
+    const A = pts[0], B = pts[1], C = pts[2];
+    const u1 = [B[0]-c[0], B[1]-c[1], B[2]-c[2]];
+    const u2 = [C[0]-c[0], C[1]-c[1], C[2]-c[2]];
+    let nx = u1[1]*u2[2] - u1[2]*u2[1];
+    let ny = u1[2]*u2[0] - u1[0]*u2[2];
+    let nz = u1[0]*u2[1] - u1[1]*u2[0];
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    nx /= nl; ny /= nl; nz /= nl;
+    if (nx*(eye[0]-c[0]) + ny*(eye[1]-c[1]) + nz*(eye[2]-c[2]) < 0) { nx=-nx; ny=-ny; nz=-nz; }
+    const lam = Math.max(0, nx*Lx + ny*Ly + nz*Lz);
+    const t = Math.min(1, (0.28 + 0.75 * lam - 0.28) / 0.75);
+    const col = 'rgb(' + Math.round(lerp(edgeRGB[0], solidRGB[0], t)) + ',' +
+                Math.round(lerp(edgeRGB[1], solidRGB[1], t)) + ',' +
+                Math.round(lerp(edgeRGB[2], solidRGB[2], t)) + ')';
+    return col;
+  };
+
+  // ── body faces, painter's algorithm ──
+  const { faces, rings } = buildBody(st.x0);
+  const drawn = faces.map(f => {
+    const vp = f.pts.map(p => toView(b, p));
+    return { f, z: (vp[0][2]+vp[1][2]+vp[2][2]+(vp[3]?vp[3][2]:vp[2][2])) / (vp.length), vp };
+  }).sort((u, v) => v.z - u.z);
+  for (const { f, vp } of drawn) {
+    ctx.beginPath();
+    vp.forEach((p, i) => {
+      const sp = [p[0] / p[2] * FOC * S + W / 2, -p[1] / p[2] * FOC * S + H / 2];
+      if (i === 0) ctx.moveTo(sp[0], sp[1]); else ctx.lineTo(sp[0], sp[1]);
+    });
+    ctx.closePath();
+    ctx.fillStyle = bodyColor(f.pts);
+    ctx.fill();
+  }
+
+  // ── rotation axis: dashed line + arrow + label ──
+  let ax1, ax2, axLbl;
+  if (st.mode === 'x') {
+    const m = Math.max(0.15, 0.18 * (st.b - st.a));
+    ax1 = [st.a - m, 0, 0]; ax2 = [st.b + m, 0, 0]; axLbl = 'x';
+  } else {
+    const zmax = Math.max(maxf, 0.25);
+    const m = Math.max(0.15, 0.18 * zmax);
+    ax1 = [0, 0, -m]; ax2 = [0, 0, zmax + m]; axLbl = 'y';
+  }
+  const vA = toView(b, ax1), vB = toView(b, ax2);
+  if (vA[2] > 0.05 && vB[2] > 0.05) {
+    const sA = toScreen(W, H, S, vA), sB = toScreen(W, H, S, vB);
+    ctx.save();
+    ctx.strokeStyle = P.axis; ctx.lineWidth = 1.4; ctx.setLineDash([6, 5]);
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath(); ctx.moveTo(sA[0], sA[1]); ctx.lineTo(sB[0], sB[1]); ctx.stroke();
+    ctx.setLineDash([]);
+    // arrow head at ax2 (screen-space)
+    let dx = vB[0] - vA[0], dy = -(vB[1] - vA[1]);
+    const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+    const tx = sB[0], ty = sB[1], bx = tx - 11 * dx, by = ty - 11 * dy;
+    ctx.fillStyle = P.axis; ctx.globalAlpha = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(tx, ty);
+    ctx.lineTo(bx - 4.5 * dy, by + 4.5 * dx);
+    ctx.lineTo(bx + 4.5 * dy, by - 4.5 * dx);
+    ctx.closePath(); ctx.fill();
+    // label
+    ctx.globalAlpha = 1;
+    ctx.font = 'italic 700 13px -apple-system, "Segoe UI", sans-serif';
+    ctx.fillStyle = P.axis;
+    ctx.fillText(axLbl, tx + 10 * dx + 3, ty + 10 * dy + 5);
+    ctx.restore();
+  }
+
+  // ── generating curve (θ = 0 line of the mesh), bold highlight ──
+  ctx.save();
+  ctx.strokeStyle = P.curve; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  let pen = false;
+  for (let i = 0; i < NX; i++) {
+    const rg = rings[i];
+    const wp = st.mode === 'x' ? [rg.x, rg.r, 0] : [rg.x, 0, rg.r];
+    const v = toView(b, wp);
+    if (v[2] > 0.05) {
+      const sp = toScreen(W, H, S, v);
+      if (pen) ctx.lineTo(sp[0], sp[1]); else { ctx.moveTo(sp[0], sp[1]); pen = true; }
+    } else pen = false;
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // ── cross-section at x₀ (translucent disk / shell band) ──
+  const r0 = ringRadius(st.x0);
+  const labelAt = (wp, text) => {
+    const v = toView(b, wp);
+    if (v[2] <= 0.05) return;
+    const sp = toScreen(W, H, S, v);
+    ctx.font = '600 12px -apple-system, "Segoe UI", sans-serif';
+    ctx.lineWidth = 3.5; ctx.strokeStyle = P.card; ctx.lineJoin = 'round';
+    ctx.strokeText(text, sp[0] + 8, sp[1] - 8);
+    ctx.fillStyle = P.label;
+    ctx.fillText(text, sp[0] + 8, sp[1] - 8);
+  };
+  if (isFinite(r0) && r0 > 1e-4) {
+    if (st.mode === 'x') {
+      const pts = [];
+      for (let j = 0; j < 32; j++)
+        pts.push([st.x0, r0 * Math.cos(j / 32 * TAU), r0 * Math.sin(j / 32 * TAU)]);
+      ctx.save();
+      ctx.globalAlpha = 0.45; ctx.fillStyle = P.disk;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const sp = proj(p);
+        if (i === 0) ctx.moveTo(sp[0], sp[1]); else ctx.lineTo(sp[0], sp[1]);
+      });
+      ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1; ctx.strokeStyle = P.disk; ctx.lineWidth = 2;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const sp = proj(p);
+        if (i === 0) ctx.moveTo(sp[0], sp[1]); else ctx.lineTo(sp[0], sp[1]);
+      });
+      ctx.closePath(); ctx.stroke();
+      // radius line center → rim (θ = 0)
+      const c = proj([st.x0, 0, 0]), rm = proj([st.x0, r0, 0]);
+      ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(rm[0], rm[1]); ctx.stroke();
+      ctx.restore();
+      labelAt([st.x0, r0, 0], 'r = f(x\u2080) = ' + fmt4(r0));
+    } else {
+      const dx0 = Math.max(0.02, 0.05 * (st.b - st.a));
+      const xlo = Math.max(st.a, st.x0 - dx0 / 2), xhi = Math.min(st.b, st.x0 + dx0 / 2);
+      if (xhi > xlo) {
+        const NB = 14, band = [];
+        const ringAt = (x, z) => {
+          const rr = [];
+          for (let j = 0; j < NB; j++)
+            rr.push([x * Math.cos(j / NB * TAU), x * Math.sin(j / NB * TAU), z]);
+          return rr;
+        };
+        const topO = ringAt(xhi, r0), topI = ringAt(xlo, r0);
+        const botO = ringAt(xhi, 0),   botI = ringAt(xlo, 0);
+        for (let j = 0; j < NB; j++) {
+          band.push([topO[j], topO[(j+1)%NB], topI[(j+1)%NB], topI[j]]);
+          band.push([botI[j], botI[(j+1)%NB], botO[(j+1)%NB], botO[j]]);
+          const t1 = j / NB * TAU, t2 = (j+1) / NB * TAU;
+          band.push([[xlo*Math.cos(t1), xlo*Math.sin(t1), 0], [xhi*Math.cos(t1), xhi*Math.sin(t1), 0],
+                     [xhi*Math.cos(t1), xhi*Math.sin(t1), r0], [xlo*Math.cos(t1), xlo*Math.sin(t1), r0]]);
+        }
+        ctx.save();
+        ctx.globalAlpha = 0.42; ctx.fillStyle = P.disk;
+        for (const q of band) {
+          ctx.beginPath();
+          q.forEach((p, i) => {
+            const sp = proj(p);
+            if (i === 0) ctx.moveTo(sp[0], sp[1]); else ctx.lineTo(sp[0], sp[1]);
+          });
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+        labelAt([xhi, 0, r0], 'r = x\u2080 = ' + fmt2(st.x0) + ',  h = f(x\u2080) = ' + fmt4(r0));
+      }
+    }
+  }
+}
+
+/*═══════════════════════════════════════════════════════════════════════
+   Section 5: 2-D INSET (SVG, theme-aware, synced with the 3-D front)
+   ════════════════════════════════════════════════════════════════════*/
+const svg2d = document.createElementNS(NS, 'svg');
+$('plot2d').appendChild(svg2d);
+function mk(tag, a, t) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(a)) el.setAttribute(k, v);
+  if (t !== undefined) el.textContent = t;
+  return el;
+}
+function clearEl(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+function niceTicks(lo, hi, count) {
+  const span = hi - lo;
+  if (span <= 0) return [lo];
+  const raw = span / count;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  let step = mag * 10;
+  for (const m of [1, 2, 5, 10]) { if (mag * m >= raw) { step = mag * m; break; } }
+  const out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step)
+    out.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+  return out;
+}
+function fmtTick(v) {
+  if (Math.abs(v) >= 1000) return v.toExponential(0).replace('-', '\u2212');
+  return (Math.round(v * 1e6) / 1e6).toString().replace('-', '\u2212');
+}
+function pathFrom(pts, X, Y) {
+  let d = '', pen = false;
+  for (const [x, y] of pts) {
+    const ok = isFinite(y) && Math.abs(y) < 1e4;
+    if (!ok) { pen = false; continue; }
+    d += (pen ? 'L' : 'M') + X(x).toFixed(2) + ',' + Y(y).toFixed(2);
+    pen = true;
+  }
+  return d;
+}
+
+function draw2D() {
+  const el = svg2d;
+  clearEl(el);
+  const r = el.getBoundingClientRect();
+  const W = Math.max(80, r.width), H = Math.max(60, r.height);
+  el.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  const pad = { l: 40, rt: 10, t: 10, b: 22 };
+  const pw = W - pad.l - pad.rt, ph = H - pad.t - pad.b;
+  const span = st.b - st.a;
+  const xmin = Math.min(st.a, 0) - 0.12 * span;
+  const xmax = Math.max(st.b, 0) + 0.12 * span;
+  let lo = 0, hi = 0;
+  const N = 240, pts = [];
+  for (let i = 0; i <= N; i++) {
+    const x = xmin + (xmax - xmin) * i / N;
+    const y = st.f(x);
+    pts.push([x, y]);
+    if (isFinite(y) && Math.abs(y) < 1e4) { if (y < lo) lo = y; if (y > hi) hi = y; }
+  }
+  if (hi <= lo) hi = lo + 1;
+  const padY = (hi - lo) * 0.08;
+  const y0 = lo - padY, y1 = hi + padY;
+  const X = x => pad.l + (x - xmin) / (xmax - xmin) * pw;
+  const Y = y => pad.t + (y1 - y) / (y1 - y0) * ph;
+
+  const clip = mk('clipPath', { id: 'inclip' });
+  clip.appendChild(mk('rect', { x: pad.l, y: pad.t, width: pw, height: ph }));
+  el.appendChild(clip);
+  const g = mk('g', { 'clip-path': 'url(#inclip)' });
+  el.appendChild(g);
+
+  // grid
+  for (const tv of niceTicks(xmin, xmax, 7)) {
+    const xx = X(tv);
+    g.appendChild(mk('line', { x1: xx, y1: pad.t, x2: xx, y2: pad.t + ph, stroke: P.grid, 'stroke-width': 1 }));
+    el.appendChild(mk('text', { x: xx, y: pad.t + ph + 15, 'text-anchor': 'middle', fill: P.label, 'font-size': 10.5 }, fmtTick(tv)));
+  }
+  for (const tv of niceTicks(y0, y1, 5)) {
+    const yy = Y(tv);
+    g.appendChild(mk('line', { x1: pad.l, y1: yy, x2: pad.l + pw, y2: yy, stroke: P.grid, 'stroke-width': 1 }));
+    el.appendChild(mk('text', { x: pad.l - 6, y: yy + 3.5, 'text-anchor': 'end', fill: P.label, 'font-size': 10.5 }, fmtTick(tv)));
+  }
+  // rotation axis (x-axis, i.e. y = 0) and f-axis (x = 0)
+  if (y0 < 0 && y1 > 0)
+    g.appendChild(mk('line', { x1: pad.l, y1: Y(0), x2: pad.l + pw, y2: Y(0), stroke: P.axis, 'stroke-width': 1.3 }));
+  if (xmin < 0 && xmax > 0)
+    g.appendChild(mk('line', { x1: X(0), y1: pad.t, x2: X(0), y2: pad.t + ph, stroke: P.axis, 'stroke-width': 1.3 }));
+  el.appendChild(mk('text', { x: pad.l + pw - 4, y: Math.max(pad.t + 10, Y(0) - 5), 'text-anchor': 'end',
+    fill: P.label, 'font-size': 11, 'font-style': 'italic' }, 'x'));
+  if (xmin < 0 && xmax > 0)
+    el.appendChild(mk('text', { x: X(0) + 5, y: pad.t + 11, fill: P.label, 'font-size': 11, 'font-style': 'italic' }, 'f'));
+
+  // shaded region under f on [a, b]
+  {
+    let d = '', started = false;
+    const y0px = Y(0);
+    for (let i = 0; i <= N; i++) {
+      const x = pts[i][0], y = pts[i][1];
+      if (x < st.a - 1e-12 || x > st.b + 1e-12) continue;
+      if (!isFinite(y) || Math.abs(y) > 1e4) { started = false; continue; }
+      if (!started) {
+        d = 'M' + X(st.a).toFixed(2) + ',' + y0px.toFixed(2) + 'L' + X(x).toFixed(2) + ',' + Y(y).toFixed(2);
+        started = true;
+      } else d += 'L' + X(x).toFixed(2) + ',' + Y(y).toFixed(2);
+    }
+    if (started) {
+      d += 'L' + X(st.b).toFixed(2) + ',' + y0px.toFixed(2) + 'Z';
+      g.appendChild(mk('path', { d, fill: P.disk, opacity: 0.2, stroke: 'none' }));
+    }
+  }
+
+  // f curve
+  g.appendChild(mk('path', { d: pathFrom(pts, X, Y), fill: 'none', stroke: P.curve,
+    'stroke-width': 2.2, 'stroke-linejoin': 'round' }));
+
+  // interval markers a, b
+  for (const xv of [st.a, st.b])
+    g.appendChild(mk('line', { x1: X(xv), y1: Y(0) - 4, x2: X(xv), y2: Y(0) + 4,
+      stroke: P.label, 'stroke-width': 1.4 }));
+
+  // cross-section at x₀
+  const f0 = st.f(st.x0);
+  if (isFinite(f0) && Math.abs(f0) < 1e4) {
+    g.appendChild(mk('line', { x1: X(st.x0), y1: Y(0), x2: X(st.x0), y2: Y(f0),
+      stroke: P.axis, 'stroke-width': 1.2, 'stroke-dasharray': '4,3', opacity: 0.8 }));
+    if (st.mode === 'x') {
+      if (Math.abs(f0) > 1e-6)
+        g.appendChild(mk('circle', { cx: X(st.x0), cy: Y(0),
+          r: Math.abs(f0) / (y1 - y0) * ph, fill: 'none',
+          stroke: P.disk, 'stroke-width': 1.8, 'stroke-dasharray': '5,4' }));
+    } else {
+      if (f0 > 1e-6) {
+        // cylinder in side view: silhouette rect (−x₀ … x₀) + top disk ellipse
+        g.appendChild(mk('rect', { x: X(-st.x0), y: Y(f0),
+          width: X(st.x0) - X(-st.x0), height: Y(0) - Y(f0),
+          fill: 'none', stroke: P.axis, 'stroke-width': 1.2, 'stroke-dasharray': '6,4', opacity: 0.85 }));
+        const rx = st.x0 / (xmax - xmin) * pw;
+        g.appendChild(mk('ellipse', { cx: X(0), cy: Y(f0), rx, ry: Math.max(2, 0.22 * rx),
+          fill: 'none', stroke: P.axis, 'stroke-width': 1.2, 'stroke-dasharray': '6,4', opacity: 0.85 }));
+      }
+      // the thin shell rectangle
+      const dxw = Math.max(0.02, 0.05 * span) / (xmax - xmin) * pw;
+      g.appendChild(mk('rect', { x: X(st.x0) - dxw / 2, y: Y(f0), width: dxw,
+        height: Math.max(1.5, Y(0) - Y(f0)), fill: P.disk, opacity: 0.55,
+        stroke: P.disk, 'stroke-width': 1, 'stroke-dasharray': '3,2' }));
+    }
+  }
+  $('inset-cap').textContent = st.mode === 'x'
+    ? 'Scheibe bei x\u2080 = ' + fmt2(st.x0) + ': Radius r = |f(x\u2080)| = ' + fmt4(Math.abs(f0))
+    : 'Schale bei x\u2080 = ' + fmt2(st.x0) + ': Radius x\u2080, H\u00f6he h = |f(x\u2080)| = ' + fmt4(Math.abs(f0));
+}
+
+/*═══════════════════════════════════════════════════════════════════════
+   Section 6: READOUTS
+   ════════════════════════════════════════════════════════════════════*/
+function updateReadouts() {
+  const num = computeNums(st.f, st.a, st.b, st.x0, st.mode);
+  st.lastV = num.V;
+  const dash = '\u2014';
+  $('val-V').textContent = num.defBad ? dash : fmt4(num.V);
+  $('val-V-formula').textContent = st.mode === 'x'
+    ? 'Scheiben: V = \u03c0 \u222b f(x)\u00b2 dx'
+    : 'Schalen: V = 2\u03c0 \u222b x\u00b7f(x) dx';
+  $('val-V-sub').textContent = st.x0 < st.b - 1e-9
+    ? 'auf [' + fmt2(st.a) + ' \u2013 ' + fmt2(st.x0) + ']'
+    : 'auf [' + fmt2(st.a) + ' \u2013 ' + fmt2(st.b) + ']';
+  $('val-A').textContent = num.defBad ? dash : fmtNum(num.A);
+  $('val-S').textContent = num.defBad ? dash : fmtNum(num.S);
+  $('val-xbar').textContent = num.defBad ? dash : fmtNum(num.xbar);
+  $('val-maxf').textContent = fmtNum(num.maxf);
+  $('row-pappus').style.display = st.mode === 'y' ? '' : 'none';
+  $('val-pappus').textContent = num.defBad ? dash : fmtNum(num.pappus);
+  const stEl = $('fn-status');
+  if (num.defBad) { stEl.textContent = '\u26a0 f ist nicht \u00fcberall auf [a, b] definiert \u2014 Integrale: \u2014'; stEl.className = 'status warn'; }
+  else if (num.neg) { stEl.textContent = '\u26a0 f wechselt das Vorzeichen \u2014 Radius = |f(x)|'; stEl.className = 'status warn'; }
+  else { stEl.textContent = 'f \u2265 0 auf [a, b] \u2713'; stEl.className = 'status ok'; }
+}
+
+/*═══════════════════════════════════════════════════════════════════════
+   Section 7: INTERACTION (sliders, presets, mode, sweep, 3-D orbit)
+   ════════════════════════════════════════════════════════════════════*/
+function renderAll() { draw3D(); draw2D(); updateReadouts(); }
+function clampX0() { st.x0 = Math.max(st.a, Math.min(st.b, st.x0)); }
+function syncSliders() {
+  $('a-sl').value = st.a;
+  $('b-sl').value = st.b;
+  $('a-val').textContent = fmt2(st.a);
+  $('b-val').textContent = fmt2(st.b);
+  $('interval-out').textContent = 'Intervall [' + fmt2(st.a) + ' \u2013 ' + fmt2(st.b) + ']';
+  const sl = $('x0-sl');
+  sl.min = st.a; sl.max = st.b;
+  sl.step = (st.b - st.a) / 500;
+  sl.value = st.x0;
+  $('x0-val').textContent = fmt2(st.x0);
+}
+function setMode(m) {
+  st.mode = m;
+  $('mode-x').setAttribute('aria-pressed', m === 'x');
+  $('mode-y').setAttribute('aria-pressed', m === 'y');
+  $('h1-formula').innerHTML = m === 'x'
+    ? 'V = \u03c0 \u222b<sub>a</sub><sup>b</sup> f(x)\u00b2 dx'
+    : 'V = 2\u03c0 \u222b<sub>a</sub><sup>b</sup> x\u00b7f(x) dx';
+  $('mode-note').textContent = m === 'x'
+    ? 'Scheiben-Methode: Scheibe bei x\u2080, Radius |f(x\u2080)|.'
+    : 'Schalen-Methode: Schale bei x\u2080, Radius x\u2080, H\u00f6he |f(x\u2080)|.';
+  cam.az = camDef[m].az; cam.el = camDef[m].el; cam.zoom = 1;
+  renderAll();
+}
+$('mode-x').addEventListener('click', () => { if (st.mode !== 'x') { setMode('x'); announce('Scheiben-Methode um die x-Achse, V = ' + fmt4(st.lastV)); } });
+$('mode-y').addEventListener('click', () => { if (st.mode !== 'y') { setMode('y'); announce('Schalen-Methode um die y-Achse, V = ' + fmt4(st.lastV)); } });
+
+function applyPreset(name) {
+  const ps = PRESETS[name];
+  st.f = parseExpr(ps.text);
+  st.fnText = ps.text;
+  st.a = ps.a; st.b = ps.b; st.x0 = ps.b;
+  $('fn-input').value = ps.text;
+  $('fn-error').hidden = true;
+  document.querySelectorAll('#presets .mode-btn').forEach(b =>
+    b.setAttribute('aria-pressed', b.dataset.preset === name));
+  syncSliders();
+  renderAll();
+}
+document.querySelectorAll('#presets .mode-btn').forEach(b =>
+  b.addEventListener('click', () => {
+    applyPreset(b.dataset.preset);
+    announce('Funktion geladen, Intervall [' + fmt2(st.a) + ' \u2013 ' + fmt2(st.b) + '], V = ' + fmt4(st.lastV));
+  }));
+
+function applyFn() {
+  const src = $('fn-input').value;
+  try {
+    st.f = parseExpr(src);
+    st.fnText = src;
+    $('fn-error').hidden = true;
+    document.querySelectorAll('#presets .mode-btn').forEach(b => b.setAttribute('aria-pressed', 'false'));
+    renderAll();
+    announce('Funktion \u00fcbernommen: ' + src);
+  } catch (err) {
+    const msg = (err && err.message) ? err.message : 'Ung\u00fcltige Eingabe';
+    $('fn-error').textContent = msg;
+    $('fn-error').hidden = false;
+    announce('Eingabefehler: ' + msg);
+  }
+}
+$('fn-apply').addEventListener('click', applyFn);
+$('fn-input').addEventListener('keydown', e => { if (e.key === 'Enter') applyFn(); });
+
+$('a-sl').addEventListener('input', e => {
+  st.a = +e.target.value;
+  if (st.b - st.a < 0.1) st.b = st.a + 0.1;
+  clampX0(); syncSliders(); renderAll();
+});
+$('b-sl').addEventListener('input', e => {
+  st.b = +e.target.value;
+  if (st.b - st.a < 0.1) st.a = st.b - 0.1;
+  clampX0(); syncSliders(); renderAll();
+});
+$('x0-sl').addEventListener('input', e => {
+  if (st.playing) stopSweep();
+  st.x0 = +e.target.value;
+  $('x0-val').textContent = fmt2(st.x0);
+  renderAll();
+});
+
+// ── sweep ──
+const reducedMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+let rafId = null, lastT = null;
+function setPlayBtn() {
+  const btn = $('play-btn');
+  btn.innerHTML = st.playing ? '\u23f8 Pause' : '\u25b6 Abrollen';
+  btn.setAttribute('aria-pressed', st.playing);
+}
+function stopSweep() {
+  st.playing = false; lastT = null;
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  setPlayBtn();
+}
+function tick(t) {
+  if (!st.playing) { rafId = null; return; }
+  if (lastT == null) lastT = t;
+  const dt = Math.min(64, t - lastT); lastT = t;
+  st.x0 = Math.min(st.b, st.x0 + (st.b - st.a) * dt / 3500);
+  $('x0-sl').value = st.x0;
+  $('x0-val').textContent = fmt2(st.x0);
+  renderAll();
+  if (st.x0 >= st.b - 1e-9) {
+    st.x0 = st.b;
+    st.playing = false; lastT = null;
+    setPlayBtn();
+    renderAll();
+    announce('Abrollen beendet: V = ' + fmt4(st.lastV));
+    rafId = null;
+    return;
+  }
+  rafId = requestAnimationFrame(tick);
+}
+$('play-btn').addEventListener('click', () => {
+  if (reducedMotion) { announce('Auto-Animation deaktiviert (Bewegungseinstellung) \u2014 x\u2080 per Regler einstellen'); return; }
+  if (st.playing) { stopSweep(); return; }
+  if (st.x0 >= st.b - 1e-9) st.x0 = st.a;   // restart from the beginning
+  st.playing = true; lastT = null;
+  setPlayBtn();
+  rafId = requestAnimationFrame(tick);
+});
+
+// ── 3-D orbit / zoom / reset ──
+let drag3 = null;
+canvas.addEventListener('pointerdown', e => {
+  drag3 = { px: e.clientX, py: e.clientY, az: cam.az, el: cam.el };
+  canvas.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drag3) return;
+  cam.az = drag3.az + (e.clientX - drag3.px) * 0.008;
+  cam.el = Math.max(-1.48, Math.min(1.48, drag3.el + (drag3.py - e.clientY) * 0.008));
+  draw3D();
+});
+const endDrag = () => { drag3 = null; };
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  cam.zoom = Math.max(0.35, Math.min(4, cam.zoom * Math.exp(e.deltaY * 0.001)));
+  draw3D();
+}, { passive: false });
+$('reset-view').addEventListener('click', () => {
+  cam.az = camDef[st.mode].az; cam.el = camDef[st.mode].el; cam.zoom = 1;
+  draw3D();
+});
+
+// ── resize ──
+let rsTimer = null;
+function onResize() { clearTimeout(rsTimer); rsTimer = setTimeout(renderAll, 60); }
+window.addEventListener('resize', onResize);
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(onResize);
+  ro.observe($('plot3d')); ro.observe($('plot2d'));
+}
+
+// ── init ──
+function init() {
+  readPalette();
+  syncThemeBtn();
+  setMode('x');
+  syncSliders();
+  // wait for layout to settle
+  requestAnimationFrame(() => { requestAnimationFrame(renderAll); });
+}
+init();
+</script>
+</body>
+</html>
