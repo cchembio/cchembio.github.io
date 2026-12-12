@@ -168,6 +168,12 @@ input[type=range] { flex: 1; }
   color: var(--c-neg);
   line-height: 1.55;
 }
+
+@media (max-width: 820px) {
+  body { flex-direction: column; height: auto; overflow: auto; }
+  #left { width: 100%; min-width: 0; height: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--border); }
+  #right { flex: none; height: 640px; overflow: visible; }
+}
 </style>
 </head>
 <body>
@@ -388,10 +394,10 @@ function midpoints(a, b, N) {
 function fmt(x) {
   if (Math.abs(x) < 1e-11) return '0';
   if (Math.abs(x) >= 1e5 || (Math.abs(x) < 5e-4 && x !== 0)) {
-    return x.toExponential(4);
+    return x.toExponential(4).replace('.', ',');
   }
   // Use up to 7 significant digits
-  return parseFloat(x.toPrecision(7)).toString();
+  return parseFloat(x.toPrecision(7)).toString().replace('.', ',');
 }
 
 // ── Color palette (read from the --c-* tokens in math1.css) ──────
@@ -564,8 +570,8 @@ function buildPlot2(pair, N) {
 // ── Update the left-panel readout ────────────────────────────────
 function updateReadout(N, dx, rawSum, weightedSum, exact, useWeight) {
   document.getElementById('r-n').textContent   = N;
-  document.getElementById('r-dx').textContent  = dx.toFixed(5);
-  document.getElementById('dx-display').textContent = dx.toFixed(5);
+  document.getElementById('r-dx').textContent  = dx.toFixed(5).replace('.', ',');
+  document.getElementById('dx-display').textContent = dx.toFixed(5).replace('.', ',');
 
   const shownSum = useWeight ? weightedSum : rawSum;
   document.getElementById('r-sum').textContent = fmt(shownSum);
