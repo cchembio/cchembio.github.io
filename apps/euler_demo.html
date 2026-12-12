@@ -66,6 +66,12 @@ h1 .formula { display: block; margin-top: 2px; font-size: 19px; font-weight: 600
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
+
+@media (max-width: 820px) {
+  body { flex-direction: column; height: auto; overflow: auto; }
+  #left { width: 100%; min-width: 0; height: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--border); }
+  #right { flex: none; height: 620px; overflow: visible; }
+}
 </style>
 </head>
 <body>
@@ -248,26 +254,27 @@ function drawABg() {
   clr('g-ab');
   const g = $('g-ab');
   const ext = aR * 1.38;
+  const extR = Math.min(ext, W / 2 - aX - 2);  // stop before the coplot divider
 
   // Grid at ±0.5, ±1
   for (const i of [-1, -0.5, 0.5, 1]) {
     const [gx] = aS(i, 0);
     const [, gy] = aS(0, i);
     g.appendChild(mk('line', { x1: gx, y1: aY - ext, x2: gx, y2: aY + ext, stroke: P.grid, 'stroke-width': 1.5 }));
-    g.appendChild(mk('line', { x1: aX - ext, y1: gy, x2: aX + ext, y2: gy, stroke: P.grid, 'stroke-width': 1.5 }));
+    g.appendChild(mk('line', { x1: aX - ext, y1: gy, x2: aX + extR, y2: gy, stroke: P.grid, 'stroke-width': 1.5 }));
   }
 
   // Unit circle
   g.appendChild(mk('circle', { cx: aX, cy: aY, r: aR, fill: 'none', stroke: P.circle, 'stroke-width': 2 }));
 
   // Axes
-  g.appendChild(mk('line', { x1: aX - ext, y1: aY,      x2: aX + ext, y2: aY,      stroke: P.axis, 'stroke-width': 1.5 }));
+  g.appendChild(mk('line', { x1: aX - ext, y1: aY,      x2: aX + extR, y2: aY,      stroke: P.axis, 'stroke-width': 1.5 }));
   g.appendChild(mk('line', { x1: aX,       y1: aY + ext, x2: aX,       y2: aY - ext, stroke: P.axis, 'stroke-width': 1.5 }));
 
   // Axis labels
   const ax = { fill: P.label, 'font-size': F * 1.05, 'font-style': 'italic', 'font-weight': 600 };
-  g.appendChild(mk('text', { x: aX + ext, y: aY - 8, 'text-anchor': 'end', ...ax }, 'Re'));
-  g.appendChild(mk('text', { x: aX + 8,       y: aY - ext,      ...ax }, 'Im'));
+  g.appendChild(mk('text', { x: aX + extR, y: aY - 8, 'text-anchor': 'end', ...ax }, 'Re'));
+  g.appendChild(mk('text', { x: aX + 8,       y: Math.max(F, aY - ext),      ...ax }, 'Im'));
 
   // Tick labels ±1, ±i
   const tk = { fill: P.label, 'font-size': F, ...halo(4) };
@@ -298,7 +305,7 @@ function drawCBg() {
   for (const v of [-1, -0.5, 0, 0.5, 1]) {
     const y = cpM - v * cpA;
     g.appendChild(mk('line', { x1: cpL, y1: y, x2: cpR, y2: y, stroke: v === 0 ? P.axis : P.grid, 'stroke-width': 1.5 }));
-    const lbl = v === 1 ? '1' : v === -1 ? '−1' : v === 0 ? '0' : v > 0 ? '0.5' : '−0.5';
+    const lbl = v === 1 ? '1' : v === -1 ? '−1' : v === 0 ? '0' : v > 0 ? '0,5' : '−0,5';
     g.appendChild(mk('text', { x: cpL - 8, y: y + F * 0.35, 'text-anchor': 'end', fill: P.label, 'font-size': F }, lbl));
   }
 
@@ -492,13 +499,13 @@ function drawLabels() {
 
 // ── Readout ─────────────────────────────────────────────────────────
 // Minus as a real minus sign; −0.000 shown as 0.000
-const fmt = v => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3).replace('-', '−');
+const fmt = v => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3).replace('.', ',').replace('-', '−');
 
 function updateReadout() {
   const cp = Math.cos(phi), sp = Math.sin(phi);
 
-  $('r-phi').textContent  = phi.toFixed(3) + ' rad';
-  $('r-deg').textContent  = (phi * 180 / Math.PI).toFixed(1) + '°';
+  $('r-phi').textContent  = phi.toFixed(3).replace('.', ',') + ' rad';
+  $('r-deg').textContent  = (phi * 180 / Math.PI).toFixed(1).replace('.', ',') + '°';
 
   const sgn = sp < -5e-4 ? '− ' : '+ ';
   $('r-euler').textContent = `${fmt(cp)} ${sgn}${fmt(Math.abs(sp))}·i`;
