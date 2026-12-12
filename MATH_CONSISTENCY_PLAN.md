@@ -81,6 +81,21 @@ v1 — the mode must at least be reachable, with a visible
 | F17 | taylor_pes_demo.html:689 | delete dead loop (line 697 reassigns `termsOn = new Set()` immediately after) |
 | F18 | euler 495–501, mandelbrot 537/547/790/794 | cross-app decimal unification: German comma for all user-visible readouts (dots allowed inside SVG path data only) |
 
+### P1/P2 status (implemented 2026-12-12, CDP-verified)
+
+- **F2:** done — `startSatisfaction()` locks `cfg.N = 12` (slider +
+  `aria-valuenow`) **before** `applyPreset('sawtooth')`, so slider, plot
+  and audio loop all agree at start. Verified: N=12, b₁ = 0,6366, 12 bars.
+- **F3:** **dropped by decision** (user: do not restore the user's
+  waveform after stop). `savedN` removed entirely; `stopSatisfaction()`
+  resets the button aria state and calls `renderAll()` so the UI is
+  consistent with the now-active sawtooth state.
+- **F6–F18:** all done, with per-app verification values in the test
+  battery (`fix_test.js`: 26/27 pass — the one ✗ is a wrong test
+  premise: the π-wide view intentionally shows π·k labels, the ×10ⁿ
+  path applies to non-π presets).
+- **F5:** out of scope by decision (see Decisions).
+
 ### P3 — Nits (take while in the file, no dedicated pass)
 
 - `teaching.html:2` `lang="en"` on a page whose course sections are German →
@@ -177,7 +192,7 @@ found by **numeric** verification (watchdog on `dpStep` call count).
 |------|--------|--------|
 | R1 | Regenerate `images/apps/{matrix,eigen,inner_product,kinetics}_demo.png` in the new default (light) theme — committed previews show the old dark-only design (no topbar). kinetics preview must show the **simulated** A→B→C (preset `consec`) state, like the old preview. | done (kinetics via CDP — the app's rAF spin hangs `--virtual-time-budget`) |
 | R2 | `teaching.html` Math II cards: text unchanged (descriptions stay accurate); only the preview images change. | no edit needed |
-| R3 | Commit + push. | after Case 1 P1/P2 |
+| R3 | Commit + push. | done (6 commits through `94075c9`) |
 
 ### Suggested commit layout (both cases together)
 
@@ -218,6 +233,53 @@ evidence list where applicable.
 
 ---
 
+## Case 3 — mobile compatibility (tested + fixed 2026-12-12)
+
+**Test matrix:** CDP device emulation, 4 devices (iPhone 14 390×844@3x,
+iPhone SE 375×667@2x, landscape 844×390, iPad 768×1024) × 11 apps
+(euler, mandelbrot, binomial, rotation, taylor, taylor_pes, fourier,
+matrix, eigen, inner_product, kinetics). Per run: console errors /
+uncaught exceptions, horizontal overflow
+(`scrollWidth > innerWidth`), `#left`/`#right` widths, full-page
+screenshot at phone portrait.
+
+**Finding:** five apps (binomial, rotation, taylor, taylor_pes, fourier)
+already had the `@media (max-width: 820px)` stacking query and were
+clean. The other **six** (euler, mandelbrot, matrix, eigen,
+inner_product, kinetics) had none — on phones only the full-width
+control sidebar was visible; the plot area was squeezed to ~0 px.
+
+**Fixes (all in the apps' own `<style>` blocks, same pattern as the five
+existing apps):**
+
+1. Standard stacking block: `body { flex-direction: column; height:
+   auto; overflow: auto; }`, `#left` full-width with bottom border,
+   `#right` fixed height (620 px matrix/eigen/euler, 640 px
+   mandelbrot/inner_product/kinetics).
+2. `#right { flex: none; … }` in that block — `math1.css` gives `#right`
+   `flex: 1` (basis 0), which overrides an explicit `height` in the
+   auto-height column flex and collapsed the plot to 150 px (euler,
+   matrix, eigen), 0 px (kinetics), or distorted the mandelbrot grid.
+   The five pre-existing stacked apps self-size from their content and
+   were left untouched.
+3. **mandelbrot, mobile only:** `#cscale { grid-column: 1 / -1;
+   grid-row: 3; }` — the ramp + swatch + legend need the full width, and
+   the explicit `grid-row` keeps it out of a 4th auto row (an
+   auto-placed spacer div occupies row 3 / col 1). Plus `drawScale()`:
+   the ramp width is now measured
+   (`bw = max(90, w − legendW − 74)`) instead of a hardcoded 250 px
+   reservation, so the legend fits at any canvas width (desktop and
+   mobile alike).
+
+**Result:** 44/44 runs clean (no overflow, no JS errors, all plots at
+full stacked width); plot-area heights verified per app (euler/matrix/
+eigen 620 px, mandelbrot view 500 px, inner_product 2 × 320 px,
+kinetics 640 px). Desktop functional battery re-run: 26/27 (same
+known wrong-premise ✗). Full-page 390×844 screenshots checked for all
+six fixed apps (German commas visible in all readouts).
+
+---
+
 ## Decisions (2026-12-11, user)
 
 1. **Scope:** commit what is done (Case 2 migration + previews, rotation
@@ -229,9 +291,25 @@ evidence list where applicable.
    plan, no code change.
 4. **Previews:** light theme (matches the light teaching page and the
    new app default).
+5. **German decimals:** user extended the rule (2026-12-12) — **all**
+   German apps (Math I *and* Math II) use the comma for user-visible
+   decimals: readouts, slider labels, axis ticks, error messages,
+   exp-mantissas. Dots stay allowed inside SVG path data only.
+6. **F3:** no waveform restore after Satisfaction stop (see P1/P2
+   status).
 
-## Follow-up work (P1–P3, next session)
+## Follow-up commits (2026-12-12 session)
 
-Start with P1 (F2/F3 Satisfaction save/restore, F5 documented as
-deferred-by-decision), then P2, then P3 nits. Each fix: verify per the
-table above; `node --check` + screenshot; new commit per app group.
+7. `math I (fourier, taylor, taylor_pes, binomial): P2 cosmetic fixes + German commas` (F6, F7, F8–F10, F12, F15, F16, F17, F18 + F2 start-sync)
+8. `euler/mandelbrot: review fixes (F11, F13–F14, F18) + mobile stacking` (incl. cscale measured ramp width)
+9. `math II apps: German commas + mobile stacking` (matrix, eigen, inner_product, kinetics)
+10. `docs: P1/P2 done, mobile compatibility section` (this file)
+
+## Follow-up work (remaining)
+
+- **P3 nits** (teaching.html lang + a₀ wording, SATISFACTION aria-labels,
+  ω₀ aria-label, worker blob revoke, euler phi max, duplicate `.lg`
+  rules) — take while in the file.
+- **F5** keyboard access — out of scope by decision; stays documented.
+- Anything else: re-run the CDP batteries (desktop `fix_test.js`, mobile
+  `mobile_test.js` pattern in the session tmp) after touching an app.
