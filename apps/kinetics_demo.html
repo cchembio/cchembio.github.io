@@ -757,7 +757,7 @@ function integrate(y0, tEnd) {
     }
 
     const res = dpStep(f, t, y, h, k1);
-    const norm = errNorm(res.err, res.yNew, atol, rtol);
+    const norm = errNorm(res.err, y, res.yNew, atol, rtol);
     const fac = Math.min(5, Math.max(0.1, 0.9 * (norm > 0 ? Math.pow(norm, -0.2) : 5)));
 
     if (norm <= 1.0) {
