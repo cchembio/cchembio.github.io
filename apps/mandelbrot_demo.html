@@ -378,6 +378,7 @@ let queue = [];
 function pump() {
   while (idle.length && queue.length) idle.pop().postMessage(queue.shift());
 }
+window.addEventListener('beforeunload', () => URL.revokeObjectURL(workerURL));
 
 // ── Rendering: a coarse preview pass, then the full-resolution pass ──
 const canvas = $('fractal');

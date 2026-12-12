@@ -98,6 +98,17 @@ v1 — the mode must at least be reachable, with a visible
 
 ### P3 — Nits (take while in the file, no dedicated pass)
 
+**All seven done 2026-12-12** (one commit): `lang="de"` on the three
+German course sections of `teaching.html` (the NQE section keeps the
+page-level `en`); card wording aligned to the app (slider is the DC
+component: „Gleichanteil a₀/2 (Mittelwert)"); `#satisfaction-btn`
+`aria-label` („Sägezahn mit der Melodie von Satisfaction (Benny
+Benassi) abspielen"); freq-slider label `omega_0` → `ω₀`; mandelbrot
+worker blob URL revoked on `beforeunload`; euler phi slider
+`max="6.28319"`; duplicate `.lg` rules in binomial merged. CDP smoke
+test: all five touched pages load clean, no console errors.
+
+
 - `teaching.html:2` `lang="en"` on a page whose course sections are German →
   `lang="de"` on the two German `course-section` divs (keep page-level en
   for the English nav) — or simply set the course sections' `lang`.
@@ -304,12 +315,13 @@ six fixed apps (German commas visible in all readouts).
 8. `euler/mandelbrot: review fixes (F11, F13–F14, F18) + mobile stacking` (incl. cscale measured ramp width)
 9. `math II apps: German commas + mobile stacking` (matrix, eigen, inner_product, kinetics)
 10. `docs: P1/P2 done, mobile compatibility section` (this file)
+11. `P3 nits: all seven` (teaching, fourier ×2, mandelbrot, euler,
+    binomial + this file)
 
 ## Follow-up work (remaining)
 
-- **P3 nits** (teaching.html lang + a₀ wording, SATISFACTION aria-labels,
-  ω₀ aria-label, worker blob revoke, euler phi max, duplicate `.lg`
-  rules) — take while in the file.
 - **F5** keyboard access — out of scope by decision; stays documented.
+- **mandelbrot** worker smooth-escape offset +1 and power-of-two-only
+  cycle detection — documented, deliberately not fixed.
 - Anything else: re-run the CDP batteries (desktop `fix_test.js`, mobile
   `mobile_test.js` pattern in the session tmp) after touching an app.
